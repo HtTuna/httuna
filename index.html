@@ -1,0 +1,4808 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Run or Cạp - Trò chơi lớp học</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --chalk-bg: #183d2e;
+      --chalk-dark: #102b20;
+      --wood-frame: #a45a2a;
+      --wood-dark: #6b3614;
+      --accent-yellow: #ffd166;
+      --accent-orange: #ff7b29;
+      --accent-red: #ef476f;
+      --accent-green: #06d6a0;
+      --accent-blue: #4cc9f0;
+      --ink: #241915;
+      --text-light: #f8f9fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: #4eb4ff;
+      color: var(--ink);
+    }
+
+    /* Fullscreen Game Canvas */
+    #gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    /* Status Pill during Gameplay */
+    .status-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff595e, #ff924c);
+      color: #fff;
+      font-family: 'Baloo 2', cursive;
+      font-weight: 800;
+      font-size: clamp(0.92rem, 2.2vw, 1.15rem);
+      border: 3px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink), 0 10px 20px rgba(0,0,0,0.22);
+      letter-spacing: 0.3px;
+      animation: pulseBadge 1.4s ease-in-out infinite;
+    }
+    .status-pill.sneak {
+      background: linear-gradient(135deg, #118ab2, #06d6a0);
+      animation: none;
+    }
+    .status-pill.slowmo {
+      background: linear-gradient(135deg, #7209b7, #f72585);
+      animation: pulseBadge 0.55s ease-in-out infinite;
+    }
+
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* Cartoon Icon & Action Buttons */
+    .icon-btn {
+      height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 15px;
+      border: 3px solid var(--ink);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+    .icon-btn:hover { background: #fff9db; }
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+    .icon-btn.off {
+      background: #e9ecef;
+      color: #6c757d;
+      opacity: 0.85;
+    }
+    .icon-btn.danger {
+      background: #ffd6de;
+      color: #a4133c;
+    }
+    .icon-btn.danger:hover { background: #ffccd5; }
+
+    /* Lobby Overlay */
+    #lobbyOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 68px 14px 28px;
+      background: rgba(10, 22, 18, 0.28);
+      backdrop-filter: blur(2.5px);
+      transition: opacity 0.3s ease;
+    }
+    #lobbyOverlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Chalkboard Card */
+    .chalkboard-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: calc(100vh - 92px);
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255,255,255,0.06) 0%, transparent 45%),
+        radial-gradient(circle at 30% 20%, #265c45 0%, var(--chalk-bg) 55%, #0e261c 100%);
+      border: 11px solid var(--wood-frame);
+      border-radius: 26px;
+      box-shadow:
+        inset 0 0 0 3px rgba(255,255,255,0.1),
+        inset 0 0 42px rgba(0,0,0,0.46),
+        0 0 0 4px var(--wood-dark),
+        0 24px 50px rgba(0,0,0,0.48);
+      padding: 18px 22px 20px;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .chalkboard-card::-webkit-scrollbar { width: 8px; }
+    .chalkboard-card::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.22);
+      border-radius: 8px;
+    }
+
+    .lobby-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .game-title {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(1.85rem, 4.6vw, 2.75rem);
+      line-height: 1.05;
+      font-weight: 800;
+      color: var(--accent-yellow);
+      text-shadow: 0 4px 0 #7f4f24, 0 8px 18px rgba(0,0,0,0.38);
+      letter-spacing: 0.4px;
+    }
+
+    .game-subtitle {
+      font-size: 0.92rem;
+      color: #d8f3dc;
+      margin-top: 3px;
+      font-weight: 700;
+    }
+
+    .quick-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chalk-pill-btn {
+      padding: 8px 13px;
+      border-radius: 14px;
+      border: 2.5px solid rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.11);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .chalk-pill-btn:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: var(--accent-yellow);
+      transform: translateY(-2px);
+    }
+    .chalk-pill-btn.gold {
+      background: rgba(255, 209, 102, 0.2);
+      border-color: var(--accent-yellow);
+      color: var(--accent-yellow);
+    }
+    .chalk-pill-btn.fun {
+      background: rgba(76, 201, 240, 0.2);
+      border-color: var(--accent-blue);
+      color: #caf0f8;
+    }
+
+    /* Two-column Lobby Body */
+    .lobby-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 720px) {
+      .lobby-grid { grid-template-columns: 1fr; }
+      .chalkboard-card { padding: 15px 15px 18px; border-width: 8px; }
+    }
+
+    .panel-box {
+      background: rgba(8, 24, 17, 0.42);
+      border: 2px dashed rgba(255,255,255,0.24);
+      border-radius: 18px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-label {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--accent-yellow);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slot-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(6, 214, 160, 0.2);
+      border: 1.5px solid var(--accent-green);
+      color: #a7f3d0;
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+    .slot-badge.full {
+      background: rgba(239, 71, 111, 0.24);
+      border-color: var(--accent-red);
+      color: #ffc2d1;
+    }
+
+    #studentTextarea {
+      width: 100%;
+      min-height: 190px;
+      max-height: 240px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(5, 18, 12, 0.58);
+      color: #ffffff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.55;
+      padding: 10px 12px;
+      outline: none;
+      user-select: text;
+    }
+    #studentTextarea:focus {
+      border-color: var(--accent-yellow);
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.2);
+    }
+    #studentTextarea::placeholder { color: rgba(255,255,255,0.42); }
+
+    .list-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      padding: 7px 11px;
+      border-radius: 11px;
+      border: 2px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+    .mini-btn:hover { background: rgba(255,255,255,0.2); transform: translateY(-1px); }
+    .mini-btn.shuffle {
+      background: rgba(255, 209, 102, 0.2);
+      border-color: var(--accent-yellow);
+      color: var(--accent-yellow);
+    }
+    .mini-btn.clear {
+      background: rgba(239, 71, 111, 0.18);
+      border-color: rgba(239, 71, 111, 0.55);
+      color: #ffc2d1;
+    }
+
+    /* Preview Chips */
+    .roster-preview {
+      flex: 1;
+      max-height: 155px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: flex-start;
+      padding: 4px 2px;
+    }
+    .roster-preview::-webkit-scrollbar { width: 6px; }
+    .roster-preview::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 6px; }
+
+    .student-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1.5px solid rgba(255,255,255,0.2);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #f1faee;
+    }
+    .student-chip.picked {
+      background: rgba(255, 209, 102, 0.16);
+      border-color: rgba(255, 209, 102, 0.55);
+      color: #ffe599;
+    }
+    .student-chip .chip-idx {
+      font-size: 0.72rem;
+      opacity: 0.72;
+    }
+
+    /* Settings Controls */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #e2f5ea;
+      padding: 4px 0;
+    }
+    .setting-row label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .setting-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent-orange);
+      cursor: pointer;
+    }
+    .setting-select {
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.26);
+      background: #102b20;
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 0.84rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Giant Cartoon Start Button */
+    .start-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 18px;
+      border: 3.5px solid var(--ink);
+      background: linear-gradient(180deg, #ff9f1c 0%, #f76707 100%);
+      color: #ffffff;
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(1.25rem, 3vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,0.38);
+      text-shadow: 0 2px 0 rgba(0,0,0,0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .start-btn:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 8px 0 var(--ink), inset 0 3px 0 rgba(255,255,255,0.42); }
+    .start-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+
+    /* Watermark @httuna bottom right */
+    .watermark {
+      position: fixed;
+      right: 16px;
+      bottom: 10px;
+      z-index: 45;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.52);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      letter-spacing: 0.5px;
+    }
+
+    /* Modals (Result, Leaderboard, Mini-games, Help) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 32, 0.58);
+      backdrop-filter: blur(5px);
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.22s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fffdf7;
+      border: 4px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 0 10px 0 var(--ink), 0 26px 50px rgba(0,0,0,0.42);
+      padding: 20px 22px 22px;
+      position: relative;
+      animation: popUp 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+    }
+
+    @keyframes popUp {
+      from { transform: scale(0.84) translateY(20px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .close-x {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 3px solid var(--ink);
+      background: #ffd6de;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .close-x:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+    /* Result Modal Specials */
+    .result-banner {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .result-banner h2 {
+      font-family: 'Baloo 2', cursive;
+      font-size: clamp(1.9rem, 5vw, 2.45rem);
+      color: #e63946;
+      text-shadow: 0 3px 0 #ffd166;
+      line-height: 1.1;
+    }
+    .result-sub {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #5c677d;
+      margin-top: 2px;
+    }
+
+    #resultCanvas {
+      width: 100%;
+      height: 215px;
+      display: block;
+      border-radius: 18px;
+      border: 3.5px solid var(--ink);
+      background: #d8f3ff;
+      margin-bottom: 12px;
+    }
+
+    .victim-box {
+      text-align: center;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fff3bf, #ffe8cc);
+      border: 3px solid var(--ink);
+      margin-bottom: 14px;
+    }
+    .victim-name {
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: #b5171e;
+      line-height: 1.15;
+    }
+    .victim-meta {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #5f4b32;
+      margin-top: 3px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+    @media (max-width: 480px) {
+      .action-grid { grid-template-columns: 1fr; }
+    }
+
+    .cartoon-btn {
+      padding: 11px 14px;
+      border-radius: 15px;
+      border: 3px solid var(--ink);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .cartoon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .cartoon-btn.primary { background: linear-gradient(180deg, #ff9f1c, #f76707); color: #fff; }
+    .cartoon-btn.mint { background: linear-gradient(180deg, #38d9a9, #12b886); color: #fff; }
+    .cartoon-btn.sky { background: linear-gradient(180deg, #74c0fc, #339af0); color: #fff; }
+    .cartoon-btn.cream { background: #fff4d6; color: var(--ink); }
+    .cartoon-btn.rose { background: #ffccd5; color: #9d0208; }
+
+    /* Leaderboard List */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 330px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+      padding-right: 4px;
+    }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      background: #ffffff;
+      font-weight: 800;
+    }
+    .rank-item.top1 { background: #fff3bf; }
+    .rank-item.top2 { background: #edf2f4; }
+    .rank-item.top3 { background: #ffe5d9; }
+    .rank-left { display: flex; align-items: center; gap: 10px; }
+    .rank-medal { font-size: 1.25rem; min-width: 28px; text-align: center; }
+    .rank-count {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #ff595e;
+      color: #fff;
+      font-size: 0.84rem;
+      border: 2px solid var(--ink);
+    }
+
+    /* Mini-games Modal Tabs */
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      border: 2.5px solid var(--ink);
+      background: #f1f3f5;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-yellow);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .minigame-pane { display: none; text-align: center; }
+    .minigame-pane.active { display: block; }
+
+    #wheelCanvas {
+      width: 260px;
+      height: 260px;
+      max-width: 100%;
+      margin: 4px auto 12px;
+      display: block;
+    }
+
+    .egg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .egg-btn {
+      padding: 18px 8px;
+      border-radius: 20px;
+      border: 3px solid var(--ink);
+      background: linear-gradient(180deg, #fff9db, #ffe066);
+      font-size: 2.4rem;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 0.15s ease;
+    }
+    .egg-btn:hover { transform: translateY(-4px) rotate(-3deg); }
+    .egg-btn.cracked {
+      background: #e9ecef;
+      font-size: 0.92rem;
+      font-weight: 900;
+      padding: 14px 8px;
+    }
+
+    .dice-stage {
+      font-size: 4.5rem;
+      margin: 10px 0;
+      line-height: 1.1;
+      transition: transform 0.15s ease;
+    }
+
+    .mini-result-banner {
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #e7f5ff;
+      border: 2.5px solid var(--ink);
+      font-weight: 900;
+      color: #1864ab;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Custom Toast Notification (Never use alert!) */
+    #toastBox {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 100;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 2.5px solid var(--accent-yellow);
+      font-weight: 800;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toastBox.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Animated Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Floating Top Control Bar -->
+  <div class="top-bar">
+    <div class="top-left">
+      <div id="statusPill" class="status-pill sneak">🤫 SUỴT... ĐI KHẼ THÔI!</div>
+    </div>
+    <div class="top-right">
+      <button id="musicBtn" class="icon-btn" title="Bật/Tắt nhạc nền">🎵</button>
+      <button id="sfxBtn" class="icon-btn" title="Bật/Tắt hiệu ứng âm thanh">🔊</button>
+      <button id="fullscreenBtn" class="icon-btn" title="Toàn màn hình">⛶</button>
+      <button id="pauseBtn" class="icon-btn" style="display:none;">⏸️ Tạm dừng</button>
+      <button id="stopBtn" class="icon-btn danger" style="display:none;">⏹️ Kết thúc</button>
+    </div>
+  </div>
+
+  <!-- Lobby Screen Overlay -->
+  <div id="lobbyOverlay">
+    <div class="chalkboard-card">
+      <div class="lobby-header">
+        <div>
+          <h1 class="game-title">🐾 RUN OR CẠP!</h1>
+          <p class="game-subtitle">Cả lớp rón rén đi ngang chú Mực đang ngủ... Ai lỡ đạp cành cây là cả lớp chạy bán sống bán chết!</p>
+        </div>
+        <div class="quick-nav">
+          <button id="openRankBtn" class="chalk-pill-btn gold">🏆 Bảng xếp hạng</button>
+          <button id="openMiniBtn" class="chalk-pill-btn fun">🎲 Trò chơi khác</button>
+          <button id="openHelpBtn" class="chalk-pill-btn">❓ Cách chơi</button>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- Left Column: Student List Input (Max 45 Slots) -->
+        <div class="panel-box">
+          <div class="panel-top">
+            <span class="panel-label">📋 Danh sách học sinh (mỗi dòng 1 bạn)</span>
+            <span id="slotCounter" class="slot-badge">20 / 45 slot</span>
+          </div>
+          <textarea
+            id="studentTextarea"
+            spellcheck="false"
+            placeholder="Nhập tên mỗi bạn trên 1 dòng (tối đa 45 bạn)&#10;Ví dụ:&#10;Hoàng Anh&#10;Bảo Ngọc&#10;Trung Kiên..."
+          ></textarea>
+          <div class="list-actions">
+            <button id="shuffleBtn" class="mini-btn shuffle">🔀 Đảo vị trí</button>
+            <button id="sampleBtn" class="mini-btn">✨ Lớp mẫu (20)</button>
+            <button id="clearListBtn" class="mini-btn clear">🗑️ Xóa hết</button>
+          </div>
+        </div>
+
+        <!-- Right Column: Roster Preview, Settings & Start -->
+        <div class="panel-box" style="justify-content: space-between;">
+          <div>
+            <div class="panel-top" style="margin-bottom:8px;">
+              <span class="panel-label">🎒 Sĩ số sẵn sàng</span>
+              <button id="resetPickedBtn" class="mini-btn" style="padding:4px 9px; font-size:0.76rem;">🔄 Làm mới lượt</button>
+            </div>
+            <div id="rosterPreview" class="roster-preview"></div>
+          </div>
+
+          <div style="border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 9px; display:flex; flex-direction:column; gap:6px;">
+            <div class="setting-row">
+              <label>
+                <input type="checkbox" id="noRepeatChk" checked />
+                Không cạp lại bạn đã bị chọn
+              </label>
+            </div>
+            <div class="setting-row">
+              <span>⚡ Tốc độ rượt đuổi:</span>
+              <select id="speedSelect" class="setting-select">
+                <option value="fast">Nhanh (~10 giây)</option>
+                <option value="normal" selected>Vừa phải (~14 giây)</option>
+                <option value="dramatic">Kịch tính (~18 giây)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="startGameBtn" class="start-btn">
+        <span>🏃 BẮT ĐẦU CHƠI</span>
+        <span id="startCountLabel">(20 bạn)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Result Modal: "May mắn lần sau" -->
+  <div id="resultModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="result-banner">
+        <h2>🐾 May mắn lần sau!</h2>
+        <div class="result-sub">Chú Mực đã nhanh chân tóm gọn gấu quần của...</div>
+      </div>
+      <canvas id="resultCanvas"></canvas>
+      <div class="victim-box">
+        <div id="victimNameText" class="victim-name">Nguyễn Minh Anh</div>
+        <div id="victimMetaText" class="victim-meta">Đã bị chú Mực cạp tổng cộng 1 lần 🦴</div>
+      </div>
+      <div class="action-grid">
+        <button id="playAgainBtn" class="cartoon-btn primary">🔥 Chơi lượt mới</button>
+        <button id="removeAndPlayBtn" class="cartoon-btn mint">✅ Loại bạn này & chơi tiếp</button>
+        <button id="resRankBtn" class="cartoon-btn sky">🏆 Xem bảng xếp hạng</button>
+        <button id="backLobbyBtn" class="cartoon-btn cream">🏠 Về màn hình chính</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="rankModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🏆 Bảng Xếp Hạng Bị Cạp</h3>
+        <button class="close-x" data-close="rankModal">✕</button>
+      </div>
+      <p style="font-size:0.88rem; font-weight:700; color:#5c677d; margin-bottom:10px;">
+        Thống kê số lần các bạn học sinh bị chú Mực cạp trúng quần (lưu tự động):
+      </p>
+      <div id="rankListContainer" class="rank-list"></div>
+      <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <button id="clearRankBtn" class="cartoon-btn rose">🗑️ Xóa bảng xếp hạng</button>
+        <button class="cartoon-btn cream" data-close="rankModal">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mini-Games Modal ("Trò chơi khác") -->
+  <div id="miniModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🎲 Trò Chơi Khác</h3>
+        <button class="close-x" data-close="miniModal">✕</button>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="wheelPane">🎡 Vòng quay</button>
+        <button class="tab-btn" data-tab="eggPane">🥚 Đập trứng</button>
+        <button class="tab-btn" data-tab="dicePane">🎲 Xúc xắc</button>
+      </div>
+
+      <!-- Wheel Mini-Game -->
+      <div id="wheelPane" class="minigame-pane active">
+        <canvas id="wheelCanvas" width="300" height="300"></canvas>
+        <div id="wheelResult" class="mini-result-banner">Bấm Quay để chọn ngẫu nhiên 1 bạn trong lớp!</div>
+        <button id="spinWheelBtn" class="cartoon-btn primary" style="width:100%;">🎡 QUAY NGAY!</button>
+      </div>
+
+      <!-- Mystery Eggs Mini-Game -->
+      <div id="eggPane" class="minigame-pane">
+        <div id="eggResult" class="mini-result-banner">Chọn 1 quả trứng bí ẩn để khám phá thử thách / bạn may mắn!</div>
+        <div id="eggGrid" class="egg-grid"></div>
+        <button id="resetEggsBtn" class="cartoon-btn mint" style="width:100%;">🔄 Đổi khay trứng mới</button>
+      </div>
+
+      <!-- Dice Mini-Game -->
+      <div id="dicePane" class="minigame-pane">
+        <div id="diceStage" class="dice-stage">🎲</div>
+        <div id="diceResult" class="mini-result-banner">Tung xúc xắc xem số may mắn hoặc chọn ngẫu nhiên theo số!</div>
+        <button id="rollDiceBtn" class="cartoon-btn sky" style="width:100%;">🎲 TUNG XÚC XẮC!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">📖 Cách Chơi Run or Cạp</h3>
+        <button class="close-x" data-close="helpModal">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-weight:700; color:#343a40; line-height:1.5; font-size:0.94rem;">
+        <div>1️⃣ <b>Nhập danh sách:</b> Gõ hoặc dán tên học sinh (mỗi dòng 1 bạn, tối đa <b>45 bạn</b>). Có thể bấm <b>Đảo vị trí</b> để xáo trộn đội hình.</div>
+        <div>2️⃣ <b>Rón rén vượt ải:</b> Cả lớp lén lút đi ngang chú Mực đang ngủ say trước cổng trường.</div>
+        <div>3️⃣ <b>RẮC!! Đạp cành cây:</b> Một bạn vô tình đạp gãy cành cây khô làm chú Mực giật mình tỉnh giấc và lao ra rượt cả lớp!</div>
+        <div>4️⃣ <b>Slow Motion & Cạp quần:</b> Bạn chạy đuối sức tụt lại phía sau sẽ lộ khung chat hoảng loạn và được quay chậm 2 giây ngay khoảnh khắc chú Mực cạp quần!</div>
+        <div>5️⃣ <b>Lưu lịch sử:</b> Số lần bị cạp được ghi tự động vào <b>Bảng xếp hạng</b>. Bạn cũng có thể đổi gió bằng mục <b>Trò chơi khác</b>.</div>
+      </div>
+      <div style="margin-top:16px; text-align:right;">
+        <button class="cartoon-btn primary" data-close="helpModal">Đã hiểu, chơi thôi! 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Box -->
+  <div id="toastBox">Thông báo</div>
+
+  <!-- Faint Watermark bottom right -->
+  <div class="watermark">@httuna</div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. CONSTANTS, SAMPLE ROSTER & PERSISTENT STATE
+    ========================================================================= */
+    const MAX_SLOTS = 45;
+    const INK = '#241915';
+    const STORAGE_RANK_KEY = 'run_or_cap_leaderboard_v2';
+    const STORAGE_LIST_KEY = 'run_or_cap_roster_v2';
+
+    const SAMPLE_STUDENTS = [
+      'Hoàng Anh', 'Bảo Ngọc', 'Trung Kiên', 'Quỳnh Chi', 'Duy Khánh',
+      'Thùy Dương', 'Quốc Khánh', 'Huyền Dung', 'Huy Hoàng', 'Hà An',
+      'Nguyễn Khôi', 'Minh Đức', 'Anh Duy', 'Thái An', 'Đức Hưng',
+      'An Hiếu', 'Tùng Bách', 'Minh Dũng', 'Ngọc Hân', 'Gia Bảo'
+    ];
+
+    const FEMALE_HINTS = [
+      'ngọc', 'chi', 'dương', 'dung', 'hân', 'linh', 'trang', 'vy', 'nhi',
+      'thảo', 'my', 'anh thư', 'quỳnh', 'mai', 'lan', 'hương', 'nhung',
+      'phương', 'trâm', 'yến', 'uyên', 'ngân', 'thu', 'tâm', 'trinh',
+      'huyền', 'khánh vân', 'minh thư', 'như', 'hà', 'diễm', 'tiên', 'oanh', 'ly'
+    ];
+
+    const BACKPACK_COLORS = ['#2a9d8f', '#e76f51', '#457b9d', '#8338ec', '#e9c46a', '#fb5607', '#3a86ff', '#d62828'];
+    const SHOE_COLORS = ['#e63946', '#1d3557', '#2a9d8f', '#f77f00', '#7209b7', '#212529', '#3a86ff'];
+    const HAIR_COLORS = ['#2c1c18', '#3d251e', '#1e1b24', '#4a2c20', '#2b211c'];
+
+    const EARLY_VICTIM_LINES = [
+      'Chờ tui với, tụt hơi rồi!!',
+      'Chân tui nặng quá mấy bồ ơi!!',
+      'Ớ sao tui chạy chậm nhất vậy?!',
+      'Khoan đã Mực ơi, bình tĩnh!!',
+      'Đôi giày phản chủ rồi huhu!!'
+    ];
+    const DANGER_VICTIM_LINES = [
+      'Á Á Á!! ĐỪNG CẠP QUẦN TUI!!',
+      'MẸ ƠI CỨU CON VỚI!!',
+      'MỰC ƠI THA CHO EM!!',
+      'SẮP ĐỤNG RỒI!! CỨU TUI!!',
+      'KHÔNGGG!! QUẦN MỚI MUA!!'
+    ];
+    const BITTEN_VICTIM_LINES = [
+      'Á!! RÁCH QUẦN TUI RỒI MỰC ƠI!!',
+      'BUÔNG RA!! TUI CHƯA HỌC BÀI!!',
+      'CỨU VỚI!! CẠP CHẶT QUÁ!!',
+      'HUHU MẤT TIÊU GẤU QUẦN RỒI!!'
+    ];
+    const DECOY_ESCAPE_LINES = [
+      'HÚ HỒN!! BỨT TỐC THOÁT RỒI!!',
+      'SUÝT CHẾT!! HÊN QUÁ TRỜI ƠI!!',
+      'BẬT TURBO!! TẠM BIỆT MỰC NHÉ!!',
+      'THOÁT NẠN RỒI MẤY BỒ ƠI!!'
+    ];
+    const SWAP_STUMBLE_LINES = [
+      'ỐI!! VẤP CHÂN RỒI CHẾT TUI!!',
+      'KHOAN ĐÃ!! SAO TUI TỤT LẠI VẬY?!',
+      'HUHU CHÂN HẾT PIN NGAY LÚC NÀY!!',
+      'Ớ!! ĐẾN LƯỢT TUI THAY CHÂN À?!'
+    ];
+    const SNAP_LINES = [
+      'Ối!! Lỡ đạp gãy cành cây rồi!!',
+      'Chết dở!! Tiếng gì to thế?!',
+      'Á!! Chân tui vừa đạp cái gì vậy?!'
+    ];
+
+    function guessGender(name) {
+      const lower = name.toLowerCase();
+      for (const kw of FEMALE_HINTS) {
+        if (lower.includes(kw)) return 'female';
+      }
+      // Deterministic fallback based on name hash
+      let h = 0;
+      for (let i = 0; i < lower.length; i++) h = (h * 31 + lower.charCodeAt(i)) | 0;
+      return Math.abs(h) % 3 === 0 ? 'female' : 'male';
+    }
+
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem(STORAGE_RANK_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLeaderboard(data) {
+      try {
+        localStorage.setItem(STORAGE_RANK_KEY, JSON.stringify(data));
+      } catch {}
+    }
+
+    let leaderboard = loadLeaderboard();
+    let pickedHistory = new Set();
+
+    /* =========================================================================
+       2. WEB AUDIO API ENGINE (PLAYFUL & DRAMATIC MUSIC + SFX)
+    ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.musicEnabled = true;
+        this.sfxEnabled = true;
+        this.bgmTimer = null;
+        this.currentMode = 'none';
+        this.step = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      tone(freq, dur, type = 'triangle', vol = 0.12, delay = 0, slideTo = null) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      }
+
+      noiseBurst(dur, vol = 0.18, filterFreq = 1200, delay = 0) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+      }
+
+      stopMusic() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        this.currentMode = 'none';
+      }
+
+      setMusicMode(mode) {
+        if (this.currentMode === mode) return;
+        this.stopMusic();
+        this.currentMode = mode;
+        this.step = 0;
+        if (!this.musicEnabled || mode === 'none') return;
+        this.init();
+
+        if (mode === 'lobby') {
+          const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
+          this.bgmTimer = setInterval(() => {
+            if (!this.musicEnabled || !this.ctx) return;
+            const n = notes[this.step % notes.length];
+            this.tone(n, 0.22, 'sine', 0.045);
+            if (this.step % 2 === 0) this.tone(n / 2, 0.26, 'triangle', 0.035);
+            this.step++;
+          }, 420);
+        } else if (mode === 'sneak') {
+          // Ti-ti tiptoe pizzicato + gentle snore
+          const bass = [220, 233.08, 246.94, 261.63, 246.94, 233.08, 220, 196];
+          this.bgmTimer = setInterval(() => {
+            if (!this.musicEnabled || !this.ctx) return;
+            const f = bass[this.step % bass.length];
+            this.tone(f, 0.12, 'triangle', 0.085);
+            if (this.step % 4 === 2) this.tone(f * 2, 0.08, 'sine', 0.05);
+            if (this.step % 8 === 0 && this.sfxEnabled) this.playSnore();
+            this.step++;
+          }, 340);
+        } else if (mode === 'chase') {
+          // Fast frantic chase theme with upbeat marimba & driving bass
+          const lead = [523, 587, 659, 784, 659, 784, 880, 784, 698, 659, 587, 659, 784, 880, 987, 880];
+          const bass = [130.8, 196, 146.8, 220];
+          this.bgmTimer = setInterval(() => {
+            if (!this.musicEnabled || !this.ctx) return;
+            const l = lead[this.step % lead.length];
+            const b = bass[Math.floor(this.step / 2) % bass.length];
+            this.tone(l, 0.11, 'square', 0.048);
+            this.tone(b, 0.13, 'sawtooth', 0.055);
+            if (this.step % 2 === 1) this.noiseBurst(0.035, 0.05, 3600);
+            this.step++;
+          }, 145);
+        }
+      }
+
+      playClick() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(660, 0.06, 'sine', 0.09, 0, 880);
+      }
+
+      playSnore() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(110, 0.35, 'sawtooth', 0.035, 0, 85);
+        this.noiseBurst(0.28, 0.03, 450, 0.05);
+      }
+
+      playTwigSnap() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.noiseBurst(0.11, 0.36, 2200, 0);
+        this.tone(520, 0.08, 'sawtooth', 0.2, 0, 120);
+        this.noiseBurst(0.14, 0.26, 1400, 0.05);
+        // Dramatic timpani hit
+        this.tone(115, 0.42, 'sine', 0.25, 0.08, 52);
+      }
+
+      playDogBark(delay = 0, pitch = 1.0) {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(240 * pitch, 0.11, 'sawtooth', 0.15, delay, 420 * pitch);
+        this.tone(390 * pitch, 0.13, 'square', 0.11, delay + 0.05, 160 * pitch);
+        this.noiseBurst(0.1, 0.12, 900 * pitch, delay + 0.02);
+      }
+
+      playSlideWhistle() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(540, 0.24, 'sine', 0.08, 0, 1320);
+      }
+
+      playPanicSqueak() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(920, 0.09, 'triangle', 0.075, 0, 1450);
+        this.tone(1320, 0.09, 'triangle', 0.06, 0.07, 820);
+      }
+
+      playTurboEscape() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        // Cheerful turbo boost whoosh + ascending notes
+        this.noiseBurst(0.22, 0.14, 2400, 0);
+        this.tone(360, 0.18, 'triangle', 0.12, 0, 880);
+        this.tone(659.25, 0.14, 'sine', 0.11, 0.1, 1046.5);
+        this.tone(1046.5, 0.2, 'triangle', 0.11, 0.18, 1318.5);
+      }
+
+      playStumble() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        // Comedic banana-peel slip / stumble sound
+        this.tone(780, 0.16, 'sawtooth', 0.09, 0, 210);
+        this.tone(240, 0.14, 'triangle', 0.12, 0.12, 130);
+      }
+
+      playSlowMoStart() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        // Cinematic bass drop + slow-down tape sweep
+        this.tone(260, 0.55, 'sawtooth', 0.14, 0, 52);
+        this.tone(130, 0.7, 'sine', 0.22, 0.02, 42);
+      }
+
+      playHeartbeat() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.tone(84, 0.12, 'sine', 0.26, 0, 46);
+        this.tone(74, 0.14, 'sine', 0.2, 0.17, 40);
+      }
+
+      playChomp() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        this.noiseBurst(0.15, 0.34, 1500, 0);
+        this.tone(340, 0.12, 'sawtooth', 0.2, 0, 95);
+        this.tone(180, 0.2, 'square', 0.14, 0.08, 70);
+        // Comedic trombone "wah-wah-waaah"
+        this.tone(392, 0.2, 'sawtooth', 0.1, 0.35, 370);
+        this.tone(370, 0.2, 'sawtooth', 0.1, 0.58, 349);
+        this.tone(349, 0.45, 'sawtooth', 0.11, 0.82, 293);
+      }
+
+      playWinChime() {
+        if (!this.sfxEnabled) return;
+        this.init();
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          this.tone(n, 0.22, 'triangle', 0.11, i * 0.08);
+        });
+      }
+    }
+
+    const audio = new SoundEngine();
+
+    /* =========================================================================
+       3. CANVAS HELPERS & ART RENDERERS (WEBTOON/ANIME PROPORTIONS)
+    ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const resultCanvas = document.getElementById('resultCanvas');
+    const resCtx = resultCanvas.getContext('2d');
+
+    let cw = window.innerWidth;
+    let ch = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      cw = window.innerWidth;
+      ch = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Safe rounded rectangle path with clamped radius (prevents huge arc glitches!)
+    function roundRectPath(c, x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.lineTo(x + w - rad, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + rad);
+      c.lineTo(x + w, y + h - rad);
+      c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      c.lineTo(x + rad, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - rad);
+      c.lineTo(x, y + rad);
+      c.quadraticCurveTo(x, y, x + rad, y);
+      c.closePath();
+    }
+
+    // 2-Segment articulated limb helper
+    function limbPoints(ox, oy, len1, a1, len2, a2) {
+      const x1 = ox + Math.sin(a1) * len1;
+      const y1 = oy + Math.cos(a1) * len1;
+      const x2 = x1 + Math.sin(a1 + a2) * len2;
+      const y2 = y1 + Math.cos(a1 + a2) * len2;
+      return { x1, y1, x2, y2 };
+    }
+
+    // Speech bubble renderer (supports normal, warning, danger styles)
+    function drawSpeechBubble(c, x, y, text, style = 'normal', shake = 0) {
+      c.save();
+      const sx = shake ? (Math.random() - 0.5) * shake : 0;
+      const sy = shake ? (Math.random() - 0.5) * shake : 0;
+      c.translate(x + sx, y + sy);
+
+      c.font = style === 'danger' ? '900 13.5px Nunito, sans-serif' : '800 12.5px Nunito, sans-serif';
+      const padX = 12;
+      const boxW = Math.max(82, c.measureText(text).width + padX * 2 + (style !== 'normal' ? 16 : 0));
+      const boxH = 30;
+      const bx = -boxW / 2;
+      const by = -boxH - 8;
+
+      // Drop shadow
+      c.fillStyle = 'rgba(0,0,0,0.18)';
+      roundRectPath(c, bx + 2, by + 3, boxW, boxH, 12);
+      c.fill();
+
+      // Bubble body
+      if (style === 'danger') {
+        c.fillStyle = '#ffe0e6';
+        c.strokeStyle = '#c9184a';
+      } else if (style === 'warn') {
+        c.fillStyle = '#fff3bf';
+        c.strokeStyle = '#d9480f';
+      } else if (style === 'relief') {
+        c.fillStyle = '#d8f3dc';
+        c.strokeStyle = '#099268';
+      } else {
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = INK;
+      }
+      c.lineWidth = 2.6;
+      roundRectPath(c, bx, by, boxW, boxH, 12);
+      c.fill();
+      c.stroke();
+
+      // Pointer triangle
+      c.beginPath();
+      c.moveTo(-6, by + boxH - 1);
+      c.lineTo(0, by + boxH + 8);
+      c.lineTo(6, by + boxH - 1);
+      c.closePath();
+      c.fill();
+      c.beginPath();
+      c.moveTo(-6, by + boxH);
+      c.lineTo(0, by + boxH + 8);
+      c.lineTo(6, by + boxH);
+      c.stroke();
+
+      // Text
+      c.fillStyle = style === 'danger' ? '#a4133c' : style === 'warn' ? '#8c2d00' : style === 'relief' ? '#087f5b' : INK;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const prefix = style === 'danger' ? '❗ ' : style === 'warn' ? '💦 ' : style === 'relief' ? '💨 ' : '';
+      c.fillText(prefix + text, 0, by + boxH / 2 + 0.5);
+      c.restore();
+    }
+
+    /* =========================================================================
+       4. WEBTOON / ANIME STUDENT RENDERER (TALL PROPORTIONS + FEMALE LEGS IN SKIRT)
+    ========================================================================= */
+    function drawStudent(c, s, time, scale = 1, options = {}) {
+      const isPanic = s.pose === 'panic' || s.pose === 'bitten';
+      const isSneak = s.pose === 'sneak';
+      const isBitten = s.pose === 'bitten';
+      const isFemale = s.gender === 'female';
+
+      const skin = '#ffe1c6';
+      const skinShade = '#f2c19e';
+      const pantsCol = '#1d3557';
+      const pantsDark = '#13243d';
+      const sockCol = '#ffffff';
+      const shoeCol = s.shoeColor || '#e63946';
+      const hairCol = s.hairColor || '#2c1c18';
+
+      const heightScale = (s.heightScale || 1.0) * (s.depthScale || 1.0) * scale;
+      const isBoosting = (s.boostTimer || 0) > 0;
+      const isStumbling = (s.stumbleTimer || 0) > 0;
+      const runCycle = time * (isBoosting ? 27 : isPanic ? 19.5 : isSneak ? 6.2 : 2.8) + s.phase;
+      const bob = isStumbling
+        ? -Math.sin((s.stumbleTimer / 0.55) * Math.PI) * 14
+        : isPanic
+          ? Math.abs(Math.sin(runCycle)) * -6.8
+          : isSneak
+            ? Math.abs(Math.sin(runCycle)) * -2.8
+            : Math.sin(runCycle) * -1;
+
+      c.save();
+      c.translate(s.x, s.y);
+
+      // Ground contact shadow
+      const shadowLift = Math.max(0.72, 1 + bob * 0.03);
+      c.fillStyle = 'rgba(22, 18, 28, 0.27)';
+      c.beginPath();
+      c.ellipse(0, 2, 19 * heightScale * shadowLift, 5.5 * heightScale * shadowLift, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.save();
+      c.scale((s.facing || 1) * heightScale, heightScale);
+
+      // Lucky turbo escape wind aura when decoy surges ahead!
+      if (isBoosting) {
+        const boostGrad = c.createLinearGradient(-64, -36, 12, -36);
+        boostGrad.addColorStop(0, 'rgba(6, 214, 160, 0)');
+        boostGrad.addColorStop(0.55, 'rgba(76, 201, 240, 0.34)');
+        boostGrad.addColorStop(1, 'rgba(255, 209, 102, 0.52)');
+        c.fillStyle = boostGrad;
+        c.beginPath();
+        c.moveTo(14, -66);
+        c.quadraticCurveTo(-28, -58, -68, -36);
+        c.quadraticCurveTo(-28, -12, 14, -6);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(-58, -48); c.lineTo(-18, -48);
+        c.moveTo(-66, -32); c.lineTo(-22, -32);
+        c.moveTo(-52, -16); c.lineTo(-16, -16);
+        c.stroke();
+      }
+
+      // Speed streaks behind sprinting student
+      if (isPanic && !isBitten) {
+        c.strokeStyle = 'rgba(255, 255, 255, 0.68)';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(-34, -6); c.lineTo(-16, -6);
+        c.moveTo(-29, -15); c.lineTo(-14, -15);
+        c.moveTo(-24, -24); c.lineTo(-13, -24);
+        c.stroke();
+
+        c.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(0, -10, 14, Math.PI * 0.72, Math.PI * 1.25);
+        c.stroke();
+      }
+
+      c.translate(0, bob);
+
+      // Forward body lean when sneaking, sprinting, boosting or stumbling
+      const bodyTilt = isBitten ? -0.14 : isStumbling ? -0.26 : isBoosting ? 0.32 : isPanic ? 0.22 : isSneak ? 0.14 : 0;
+      const hipY = -27;
+
+      function getLegAngles(offset) {
+        const ph = runCycle + offset;
+        if (isBitten) {
+          const kick = Math.sin(time * 24 + offset) * 0.38;
+          return { a1: 0.22 + kick, a2: -0.45 - Math.abs(kick) * 0.4 };
+        }
+        if (isPanic) {
+          const swing = Math.sin(ph);
+          return { a1: swing * 0.88, a2: swing > 0 ? -0.25 : -0.98 };
+        }
+        if (isSneak) {
+          const swing = Math.sin(ph);
+          return { a1: 0.12 + swing * 0.45, a2: -0.35 - Math.max(0, -swing) * 0.42 };
+        }
+        return { a1: 0.05, a2: -0.05 };
+      }
+
+      const backLegA = getLegAngles(Math.PI);
+      const frontLegA = getLegAngles(0);
+
+      // Articulated Leg Renderer
+      const drawLeg = (hipX, angles, isBack) => {
+        const pts = limbPoints(hipX, hipY + 3, 13.5, angles.a1, 13.5, angles.a2);
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+
+        // Thigh + Calf
+        c.strokeStyle = INK;
+        c.lineWidth = 8.4;
+        c.beginPath();
+        c.moveTo(hipX, hipY + 3);
+        c.lineTo(pts.x1, pts.y1);
+        c.lineTo(pts.x2, pts.y2);
+        c.stroke();
+
+        // Skin tone or shorts thigh
+        c.strokeStyle = isBack ? skinShade : skin;
+        c.lineWidth = 4.8;
+        c.beginPath();
+        c.moveTo(hipX, hipY + 3);
+        c.lineTo(pts.x1, pts.y1);
+        c.lineTo(pts.x2, pts.y2);
+        c.stroke();
+
+        // Male shorts leg cuff
+        if (!isFemale) {
+          const midX = hipX + (pts.x1 - hipX) * 0.82;
+          const midY = (hipY + 3) + (pts.y1 - (hipY + 3)) * 0.82;
+          c.strokeStyle = INK;
+          c.lineWidth = 9.4;
+          c.beginPath(); c.moveTo(hipX, hipY + 3); c.lineTo(midX, midY); c.stroke();
+          c.strokeStyle = isBack ? pantsDark : pantsCol;
+          c.lineWidth = 6.2;
+          c.beginPath(); c.moveTo(hipX, hipY + 3); c.lineTo(midX, midY); c.stroke();
+        }
+
+        // White ankle sock
+        const sockStartX = pts.x1 + (pts.x2 - pts.x1) * 0.56;
+        const sockStartY = pts.y1 + (pts.y2 - pts.y1) * 0.56;
+        c.strokeStyle = isBack ? '#e2e8f0' : sockCol;
+        c.lineWidth = 5.0;
+        c.beginPath(); c.moveTo(sockStartX, sockStartY); c.lineTo(pts.x2, pts.y2); c.stroke();
+
+        // Modern sneaker with white sole
+        c.save();
+        c.translate(pts.x2, pts.y2);
+        c.rotate(-angles.a2 * 0.35);
+        c.fillStyle = shoeCol;
+        c.strokeStyle = INK;
+        c.lineWidth = 2;
+        roundRectPath(c, -4.5, -2.5, 13.5, 6.4, 2.7);
+        c.fill(); c.stroke();
+        c.fillStyle = 'rgba(0,0,0,0.22)';
+        c.fillRect(-4, -2, 3.6, 3.8);
+        c.fillStyle = '#ffffff';
+        c.fillRect(-4, 1.9, 12.5, 2.1);
+        c.beginPath();
+        c.moveTo(1.5, -2.2); c.lineTo(3.8, -0.3);
+        c.moveTo(4.5, -2.0); c.lineTo(6.6, -0.2);
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 1.3;
+        c.stroke();
+        c.restore();
+      };
+
+      // FEMALE: Draw dark inner skirt cavity FIRST, then BOTH legs tucked inside, then outer skirt over them!
+      if (isFemale) {
+        c.fillStyle = '#0e1b30';
+        c.beginPath();
+        c.ellipse(0, hipY + 9, 10.5, 4.2, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Both legs start snugly inside the skirt center
+        drawLeg(-2.0, backLegA, true);
+        drawLeg(2.2, frontLegA, false);
+      } else {
+        // MALE: Back leg behind hip, front leg drawn normally
+        drawLeg(-3.2, backLegA, true);
+        drawLeg(3.2, frontLegA, false);
+      }
+
+      // Upper Body Container (tilts forward naturally)
+      c.save();
+      c.translate(0, hipY);
+      c.rotate(bodyTilt);
+
+      // Stretched cloth when dog bites the pants/skirt hem!
+      if (isBitten) {
+        c.fillStyle = pantsCol;
+        c.strokeStyle = INK;
+        c.lineWidth = 2.1;
+        c.beginPath();
+        c.moveTo(-6, 1);
+        c.lineTo(-28, 6 + Math.sin(time * 28) * 2.5);
+        c.lineTo(-26, 13 + Math.sin(time * 28) * 2.5);
+        c.lineTo(-4, 11);
+        c.closePath();
+        c.fill(); c.stroke();
+      }
+
+      // Waist / Pleated Skirt (drawn ON TOP of female legs so legs cleanly emerge from inside)
+      if (isFemale) {
+        const skirtGrad = c.createLinearGradient(0, -3, 0, 14);
+        skirtGrad.addColorStop(0, '#23406b');
+        skirtGrad.addColorStop(1, '#162947');
+        c.fillStyle = skirtGrad;
+        c.strokeStyle = INK;
+        c.lineWidth = 2.1;
+        const flare = isPanic ? 2.2 : 0;
+        c.beginPath();
+        c.moveTo(-7.5, -2.5);
+        c.lineTo(7.5, -2.5);
+        c.lineTo(13 + flare, 13.5);
+        c.quadraticCurveTo(0, 15.5, -13 - flare, 13.5);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Pleat lines
+        c.strokeStyle = 'rgba(10, 20, 40, 0.55)';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(-4, -1); c.lineTo(-6.5, 13);
+        c.moveTo(0.5, -1); c.lineTo(0.5, 13.8);
+        c.moveTo(4.5, -1); c.lineTo(7.5, 13);
+        c.stroke();
+      } else {
+        // Male shorts waist
+        c.fillStyle = pantsCol;
+        c.strokeStyle = INK;
+        c.lineWidth = 2;
+        roundRectPath(c, -8, -3, 16, 10, 3);
+        c.fill(); c.stroke();
+      }
+
+      // Back Arm (behind torso)
+      const armCycle = runCycle + Math.PI;
+      const drawArm = (shX, shY, isBack) => {
+        let a1, a2;
+        if (isPanic) {
+          // Flailing arms up in terror!
+          const flail = Math.sin(time * 22 + (isBack ? 0 : 2.6)) * 0.45;
+          a1 = -2.25 + flail;
+          a2 = -0.55;
+        } else if (isSneak) {
+          // Holding snack / milk tea carefully in front
+          a1 = 0.62;
+          a2 = 0.92;
+        } else {
+          a1 = Math.sin(armCycle) * 0.25;
+          a2 = 0.2;
+        }
+        const pts = limbPoints(shX, shY, 10.5, a1, 10, a2);
+        c.lineCap = 'round';
+        c.strokeStyle = INK;
+        c.lineWidth = 6.8;
+        c.beginPath(); c.moveTo(shX, shY); c.lineTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+        c.strokeStyle = isBack ? skinShade : skin;
+        c.lineWidth = 3.8;
+        c.beginPath(); c.moveTo(shX, shY); c.lineTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+        // White short shirt sleeve
+        const slX = shX + (pts.x1 - shX) * 0.62;
+        const slY = shY + (pts.y1 - shY) * 0.62;
+        c.strokeStyle = INK;
+        c.lineWidth = 8;
+        c.beginPath(); c.moveTo(shX, shY); c.lineTo(slX, slY); c.stroke();
+        c.strokeStyle = isBack ? '#e2ebf4' : '#ffffff';
+        c.lineWidth = 5.2;
+        c.beginPath(); c.moveTo(shX, shY); c.lineTo(slX, slY); c.stroke();
+
+        return pts;
+      };
+
+      drawArm(4.5, -25, true);
+
+      // School Backpack (Cặp sách) with bouncing star charm
+      const packBounce = isPanic ? Math.sin(runCycle * 2) * 1.8 : 0;
+      c.save();
+      c.translate(-10.5, -24 + packBounce);
+      c.fillStyle = s.backpackColor || '#2a9d8f';
+      c.strokeStyle = INK;
+      c.lineWidth = 2.1;
+      roundRectPath(c, -7.2, 0, 11.4, 19.5, 4.6);
+      c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.24)';
+      roundRectPath(c, -5.8, 1.5, 8.2, 3.6, 2);
+      c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.14)';
+      roundRectPath(c, -5.5, 9.5, 7.8, 7.5, 2.5);
+      c.fill();
+      c.strokeStyle = '#ffd166';
+      c.lineWidth = 1.7;
+      c.beginPath(); c.moveTo(-5, 6.5); c.lineTo(1.2, 6.5); c.stroke();
+      // Dangling charm
+      const charmSwing = isPanic ? Math.sin(time * 24 + s.phase) * 0.55 : Math.sin(time * 5 + s.phase) * 0.14;
+      c.save();
+      c.translate(-6.5, 13.5);
+      c.rotate(charmSwing);
+      c.strokeStyle = INK;
+      c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(-2, 5.5); c.stroke();
+      c.fillStyle = '#ffd166';
+      c.beginPath(); c.arc(-2.2, 6.6, 2.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+      c.restore();
+
+      // Tailored White School Shirt with Cel-Shading & Emblem
+      c.lineWidth = 2.2;
+      c.strokeStyle = INK;
+      const shirtGrad = c.createLinearGradient(-8, -30, 8, -2);
+      shirtGrad.addColorStop(0, '#ffffff');
+      shirtGrad.addColorStop(0.68, '#f0f5fa');
+      shirtGrad.addColorStop(1, '#d8e4f0');
+      c.fillStyle = shirtGrad;
+      c.beginPath();
+      c.moveTo(-8.5, -29);
+      c.lineTo(8.5, -29);
+      c.lineTo(7, -2);
+      c.lineTo(-7, -2);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Cel-shadow & warm sunlight shoulder rim
+      c.fillStyle = 'rgba(130, 155, 185, 0.28)';
+      c.beginPath();
+      c.moveTo(-8.2, -28); c.lineTo(-3.5, -28); c.lineTo(-3.8, -2.5); c.lineTo(-6.8, -2.5);
+      c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255, 250, 210, 0.75)';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(1, -28); c.lineTo(7.5, -28); c.stroke();
+
+      // Chest pocket & red badge
+      c.strokeStyle = 'rgba(100, 120, 150, 0.45)';
+      c.lineWidth = 1.1;
+      c.strokeRect(2.2, -20.5, 3.8, 4.2);
+      c.fillStyle = '#e63946';
+      c.fillRect(3, -19.5, 2.2, 2.2);
+
+      // Backpack strap
+      c.strokeStyle = s.backpackColor || '#2a9d8f';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(-5, -28.5);
+      c.quadraticCurveTo(-2, -16, -6, -7);
+      c.stroke();
+
+      // Red Young Pioneer Scarf (Khăn quàng đỏ)
+      c.strokeStyle = INK;
+      c.lineWidth = 2;
+      const scarfFlutter = isPanic ? Math.sin(time * 30 + s.phase) * 5.5 : 0;
+      const scarfGrad = c.createLinearGradient(-8, -29, 8, -14);
+      scarfGrad.addColorStop(0, '#ff595e');
+      scarfGrad.addColorStop(0.55, '#e63946');
+      scarfGrad.addColorStop(1, '#b5171e');
+      c.fillStyle = scarfGrad;
+      c.beginPath();
+      c.moveTo(-7.5, -29);
+      c.lineTo(8, -28.5);
+      c.lineTo(2.5, -20.5);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Scarf tails
+      c.beginPath();
+      c.moveTo(2, -22);
+      c.lineTo(isPanic ? -17 : 0, -11 + scarfFlutter);
+      c.lineTo(isPanic ? -9 : 7, -10 + scarfFlutter);
+      c.closePath();
+      c.fill(); c.stroke();
+      // Knot
+      c.fillStyle = '#ff6b6b';
+      c.beginPath(); c.arc(2.4, -22, 2.4, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Neck
+      c.fillStyle = skinShade;
+      c.strokeStyle = INK;
+      c.lineWidth = 1.9;
+      roundRectPath(c, -3.2, -35.5, 6.4, 7.5, 2.2);
+      c.fill(); c.stroke();
+
+      // Head (Anime / Webtoon balanced proportions)
+      const headY = -47.5;
+      const hairSwing = isPanic ? Math.sin(time * 24 + s.phase) * 4.2 : Math.sin(time * 4 + s.phase) * 1.1;
+
+      // Back hair for female hairstyles
+      if (isFemale) {
+        c.fillStyle = hairCol;
+        c.strokeStyle = INK;
+        c.lineWidth = 2.1;
+        if (s.hairStyle === 0) {
+          // High side ponytail with red ribbon
+          c.save();
+          c.translate(-11, headY - 5);
+          c.rotate(0.25 + hairSwing * 0.06);
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(-12, 4, -10, 18);
+          c.quadraticCurveTo(-3, 21, 1, 12);
+          c.closePath();
+          c.fill(); c.stroke();
+          c.restore();
+          // Coral red scrunchie
+          c.fillStyle = '#ff595e';
+          c.beginPath(); c.arc(-10.5, headY - 5, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+        } else if (s.hairStyle === 1) {
+          // Twin braids / pigtails
+          c.beginPath();
+          c.ellipse(-11.5, headY + 6 + hairSwing * 0.4, 4.8, 10.5, 0.25, 0, Math.PI * 2);
+          c.fill(); c.stroke();
+          c.fillStyle = '#ffd166';
+          c.beginPath(); c.arc(-10.5, headY - 2, 2.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        } else {
+          // Sleek anime bob cut
+          c.beginPath();
+          c.moveTo(-12.5, headY - 6);
+          c.quadraticCurveTo(-14.5, headY + 8, -9.5, headY + 13);
+          c.lineTo(8, headY + 11);
+          c.lineTo(10, headY - 6);
+          c.closePath();
+          c.fill(); c.stroke();
+        }
+      }
+
+      // Face contour (chin slightly pointed, anime style)
+      c.fillStyle = skin;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-11.5, headY - 4);
+      c.quadraticCurveTo(-12, headY + 9, 1.5, headY + 12.2);
+      c.quadraticCurveTo(11.8, headY + 9.5, 11.8, headY - 2);
+      c.quadraticCurveTo(12, headY - 14.5, 0, headY - 14.5);
+      c.quadraticCurveTo(-11.5, headY - 14.5, -11.5, headY - 4);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Ear
+      c.fillStyle = skin;
+      c.beginPath(); c.arc(-10.8, headY + 1.5, 3.3, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Soft cheek blush (redder when panicked!)
+      c.fillStyle = isPanic ? 'rgba(255, 77, 109, 0.45)' : 'rgba(255, 138, 128, 0.34)';
+      c.beginPath(); c.ellipse(-3.2, headY + 4.8, 3.2, 1.8, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(9.2, headY + 4.6, 2.8, 1.7, 0, 0, Math.PI * 2); c.fill();
+
+      // Panic forehead flush gradient
+      if (isPanic) {
+        const flGrad = c.createLinearGradient(0, headY - 12, 0, headY + 2);
+        flGrad.addColorStop(0, 'rgba(230, 57, 70, 0.36)');
+        flGrad.addColorStop(1, 'rgba(230, 57, 70, 0)');
+        c.fillStyle = flGrad;
+        c.beginPath(); c.ellipse(1, headY - 5, 10, 7, 0, 0, Math.PI * 2); c.fill();
+      }
+
+      // Expressive Anime Eyes & Mouth
+      if (isPanic) {
+        // Squeezed > < terrified eyes with streaming tears!
+        c.strokeStyle = INK;
+        c.lineWidth = 2.1;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-3.2, headY - 2.2); c.lineTo(0.8, headY + 0.4); c.lineTo(-3.2, headY + 3);
+        c.moveTo(10.2, headY - 2.2); c.lineTo(6.4, headY + 0.4); c.lineTo(10.2, headY + 3);
+        c.stroke();
+
+        // Streaming cartoon tears flying backward
+        const tearWave = Math.sin(time * 28 + s.phase) * 2.2;
+        c.fillStyle = '#4cc9f0';
+        c.strokeStyle = '#0077b6';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(-2.5, headY + 2);
+        c.quadraticCurveTo(-11, headY + 3 + tearWave, -17, headY + 1 + tearWave);
+        c.quadraticCurveTo(-12, headY + 6 + tearWave, -2.5, headY + 4.2);
+        c.closePath();
+        c.fill(); c.stroke();
+
+        // Wide open screaming mouth
+        c.fillStyle = '#b5171e';
+        c.strokeStyle = INK;
+        c.lineWidth = 1.9;
+        c.beginPath();
+        c.ellipse(3.6, headY + 7.4, 3.8, 3.2, 0, 0, Math.PI * 2);
+        c.fill(); c.stroke();
+        c.fillStyle = '#ff8fa3';
+        c.beginPath(); c.ellipse(3.6, headY + 9.2, 2.2, 1.3, 0, 0, Math.PI * 2); c.fill();
+      } else {
+        // Sleek anime eyes glancing cautiously when sneaking
+        const lookX = isSneak ? (Math.sin(time * 2 + s.phase) > 0.2 ? -0.9 : 0.7) : 0.5;
+        // White sclera
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.ellipse(-0.4, headY + 0.6, 2.6, 3.1, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(8.2, headY + 0.6, 2.3, 3.0, 0, 0, Math.PI * 2); c.fill();
+
+        // Rich anime iris with warm lower crescent & catchlight
+        c.fillStyle = '#1f1614';
+        c.beginPath(); c.arc(-0.5 + lookX, headY + 0.9, 1.9, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(8.2 + lookX, headY + 0.9, 1.7, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#7f5539';
+        c.beginPath(); c.arc(-0.5 + lookX, headY + 1.6, 1.0, 0, Math.PI); c.fill();
+        c.beginPath(); c.arc(8.2 + lookX, headY + 1.6, 0.9, 0, Math.PI); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(-1.1 + lookX, headY, 0.78, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(7.7 + lookX, headY, 0.72, 0, Math.PI * 2); c.fill();
+
+        // Upper lash & worried eyebrows
+        c.strokeStyle = INK;
+        c.lineWidth = 1.9;
+        c.beginPath();
+        c.arc(-0.4, headY + 0.5, 2.8, Math.PI * 1.12, Math.PI * 1.88);
+        c.stroke();
+        c.beginPath();
+        c.arc(8.2, headY + 0.5, 2.5, Math.PI * 1.12, Math.PI * 1.88);
+        c.stroke();
+
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-3.2, headY - 3.6); c.lineTo(1.8, headY - 4.8);
+        c.moveTo(6.2, headY - 4.8); c.lineTo(10.5, headY - 3.6);
+        c.stroke();
+
+        // Nervous little mouth
+        c.lineWidth = 1.7;
+        c.beginPath();
+        c.moveTo(1.6, headY + 6.8);
+        c.quadraticCurveTo(3.8, headY + (isSneak ? 5.8 : 8.2), 6.0, headY + 6.8);
+        c.stroke();
+      }
+
+      // Optional stylish round glasses
+      if (s.glasses) {
+        c.strokeStyle = '#3b2820';
+        c.lineWidth = 1.4;
+        c.beginPath(); c.arc(-0.4, headY + 0.7, 3.8, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(8.2, headY + 0.7, 3.5, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.moveTo(3.4, headY + 0.6); c.lineTo(4.7, headY + 0.6); c.stroke();
+      }
+
+      // Hair Crown & Anime Bangs
+      c.fillStyle = hairCol;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.1;
+      c.beginPath();
+      c.moveTo(-12.2, headY - 2);
+      c.quadraticCurveTo(-13.8, headY - 15.5, 0.5, headY - 16.5);
+      c.quadraticCurveTo(13.2, headY - 15.5, 12.6, headY - 3.5);
+      // Dynamic anime bangs
+      c.lineTo(9.2, headY - 7.5);
+      c.lineTo(6.2, headY - 2.5);
+      c.lineTo(3.0, headY - 8.2);
+      c.lineTo(-1.2, headY - 2.2);
+      c.lineTo(-5.4, headY - 7.8);
+      c.lineTo(-8.8, headY - 2.5);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Male cowlick (ahoge) or Female hairpin
+      if (!isFemale && s.hairStyle === 0) {
+        c.beginPath();
+        c.moveTo(-1, headY - 16);
+        c.quadraticCurveTo(-4, headY - 23, 3.5, headY - 21);
+        c.quadraticCurveTo(0.5, headY - 18, 2.5, headY - 16);
+        c.fill(); c.stroke();
+      } else if (isFemale && s.hairStyle === 2) {
+        c.fillStyle = '#ffd166';
+        c.strokeStyle = INK;
+        c.lineWidth = 1.2;
+        roundRectPath(c, -8.5, headY - 10, 5.5, 2.4, 1);
+        c.fill(); c.stroke();
+      }
+
+      // Sleek anime hair shine band + warm golden-hour rim
+      c.strokeStyle = 'rgba(255, 240, 226, 0.45)';
+      c.lineWidth = 2.3;
+      c.beginPath();
+      c.arc(0, headY - 5, 10.5, Math.PI * 1.18, Math.PI * 1.58);
+      c.stroke();
+      c.strokeStyle = 'rgba(255, 244, 194, 0.65)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.arc(2, headY - 5.5, 11.6, Math.PI * 1.52, Math.PI * 1.82);
+      c.stroke();
+
+      // Panic anime shock lines on forehead
+      if (isPanic) {
+        c.strokeStyle = 'rgba(56, 102, 165, 0.55)';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(-7.5, headY - 6); c.lineTo(-7.5, headY - 1);
+        c.moveTo(-5, headY - 7); c.lineTo(-5, headY - 1.5);
+        c.stroke();
+      }
+
+      // Glossy blue nervous sweatdrop during sneak/panic
+      if (isSneak || isPanic) {
+        const dropY = headY - 10 + ((time * 12 + s.phase * 5) % 4);
+        c.fillStyle = '#62d0ff';
+        c.strokeStyle = '#005f99';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(-8.5, dropY - 5.5);
+        c.quadraticCurveTo(-5.2, dropY, -8.5, dropY + 2.5);
+        c.quadraticCurveTo(-11.8, dropY, -8.5, dropY - 5.5);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(-9.3, dropY - 0.5, 1, 0, Math.PI * 2); c.fill();
+      }
+
+      // Front Arm (in front of torso) + Optional Milk Tea / Banh Mi when sneaking
+      const handPts = drawArm(-2.5, -24.5, false);
+      if (isSneak && !options.hideSnack) {
+        c.save();
+        c.translate(handPts.x2 + 2, handPts.y2 - 2);
+        if (s.snackType === 'banhmi') {
+          // Crispy golden Bánh Mì
+          c.rotate(-0.35);
+          c.fillStyle = '#f4a261';
+          c.strokeStyle = INK;
+          c.lineWidth = 1.7;
+          c.beginPath(); c.ellipse(0, 0, 7.5, 3.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#2a9d8f';
+          c.fillRect(-4, -2.5, 8, 1.5);
+        } else {
+          // Boba Milk Tea Cup
+          c.fillStyle = '#e6be8a';
+          c.strokeStyle = INK;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(-4, -5); c.lineTo(4, -5); c.lineTo(3, 5); c.lineTo(-3, 5);
+          c.closePath();
+          c.fill(); c.stroke();
+          // Boba pearls
+          c.fillStyle = '#2b1d19';
+          c.beginPath(); c.arc(-1.2, 3.2, 1.1, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(1.2, 3.2, 1.1, 0, Math.PI * 2); c.fill();
+          // Lid & Straw
+          c.fillStyle = '#ff595e';
+          c.fillRect(-4.6, -6.5, 9.2, 2.2);
+          c.strokeStyle = '#ff595e';
+          c.lineWidth = 1.8;
+          c.beginPath(); c.moveTo(0.8, -6.5); c.lineTo(2.4, -11.5); c.stroke();
+        }
+        c.restore();
+      }
+
+      c.restore(); // end upper body
+      c.restore(); // end character scale/flip
+
+      // Upright Floating Name Pill Tag above student (Never spoil victim before actual bite!)
+      if (!options.hideName && s.name) {
+        c.font = '800 11.5px Nunito, sans-serif';
+        const tw = c.measureText(s.name).width;
+        const boxW = tw + 16;
+        const boxH = 21;
+        const tagY = -98 * heightScale + bob;
+        const isVictimTag = isBitten;
+
+        c.fillStyle = isVictimTag ? '#fff3bf' : 'rgba(255, 255, 255, 0.94)';
+        c.strokeStyle = isVictimTag ? '#d90429' : INK;
+        c.lineWidth = isVictimTag ? 2.4 : 2;
+        roundRectPath(c, -boxW / 2, tagY - boxH / 2, boxW, boxH, boxH / 2);
+        c.fill(); c.stroke();
+
+        c.fillStyle = isVictimTag ? '#b5171e' : INK;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(s.name, 0, tagY + 0.5);
+      }
+
+      c.restore();
+    }
+
+    /* =========================================================================
+       5. ATHLETIC CHÚ MỰC BỐN MẮT RENDERER (SLEEP, WAKE, CHASE, BITE)
+    ========================================================================= */
+    function drawDog(c, d, time, scale = 1) {
+      const coat = '#2b262d';
+      const coatDark = '#1d191f';
+      const tan = '#f4a259';
+      const tanLight = '#ffd08a';
+      const white = '#fffdf9';
+      const isChase = d.state === 'chase';
+      const isWake = d.state === 'wake';
+      const isBite = d.state === 'bite';
+
+      c.save();
+      c.translate(d.x, d.y);
+      c.scale((d.facing || 1) * scale, scale);
+
+      // 1. SLEEPING POSE
+      if (d.state === 'sleep') {
+        const breath = Math.sin(time * 2.6);
+        const earTwitch = Math.sin(time * 5.2) > 0.93 ? -0.14 : 0;
+
+        // Ground shadow
+        c.fillStyle = 'rgba(22, 18, 28, 0.28)';
+        c.beginPath(); c.ellipse(2, 4, 44, 11.5, 0, 0, Math.PI * 2); c.fill();
+
+        // Curled fluffy tail
+        c.strokeStyle = INK;
+        c.lineWidth = 10;
+        c.lineCap = 'round';
+        c.beginPath(); c.arc(-28, -8, 12, Math.PI * 0.6, Math.PI * 1.75); c.stroke();
+        c.strokeStyle = coat;
+        c.lineWidth = 6.2;
+        c.beginPath(); c.arc(-28, -8, 12, Math.PI * 0.6, Math.PI * 1.75); c.stroke();
+
+        // Curled sleeping body breathing gently
+        c.save();
+        c.scale(1 + breath * 0.025, 1 - breath * 0.03);
+        c.fillStyle = coat;
+        c.strokeStyle = INK;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.ellipse(-4, -12, 34, 18, 0, 0, Math.PI * 2);
+        c.fill(); c.stroke();
+
+        // Warm tan underbelly & white tucked paws
+        c.fillStyle = tan;
+        c.beginPath(); c.ellipse(-2, -1, 24, 6.5, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = white;
+        c.beginPath(); c.ellipse(22, 1, 8, 5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(-25, 1, 7.5, 4.8, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.restore();
+
+        // Red collar + gold bell
+        c.strokeStyle = '#e63946';
+        c.lineWidth = 5;
+        c.beginPath(); c.arc(14, -12, 14, -0.5, 1.3); c.stroke();
+        c.fillStyle = '#ffd166';
+        c.strokeStyle = INK;
+        c.lineWidth = 1.8;
+        c.beginPath(); c.arc(24, 2, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+
+        // Resting head
+        c.save();
+        c.translate(22, -13 + breath * 1.2);
+
+        // Pointed ears
+        c.fillStyle = coat;
+        c.strokeStyle = INK;
+        c.lineWidth = 2.4;
+        c.save(); c.rotate(earTwitch);
+        c.beginPath(); c.moveTo(-10, -8); c.lineTo(-14, -25); c.lineTo(-1, -13); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = tan;
+        c.beginPath(); c.moveTo(-9, -11); c.lineTo(-11.5, -20); c.lineTo(-4, -13); c.closePath(); c.fill();
+        c.restore();
+
+        c.fillStyle = coat;
+        c.beginPath(); c.moveTo(2, -10); c.lineTo(10, -24); c.lineTo(12, -8); c.closePath(); c.fill(); c.stroke();
+
+        // Head dome
+        c.fillStyle = coat;
+        c.beginPath(); c.ellipse(0, -1, 17, 14.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+        // Tan muzzle & iconic "four-eye" eyebrow dots
+        c.fillStyle = tan;
+        c.beginPath(); c.ellipse(6, 5.5, 12.5, 8.5, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = tanLight;
+        c.beginPath(); c.ellipse(-2, -6, 3.2, 2.2, -0.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(8, -6, 3.2, 2.2, 0.2, 0, Math.PI * 2); c.fill();
+
+        // Closed peaceful eyes & pink tongue peeking out
+        c.strokeStyle = INK;
+        c.lineWidth = 2.2;
+        c.beginPath(); c.arc(-2, -0.5, 3.5, 0.2, Math.PI - 0.2); c.stroke();
+        c.beginPath(); c.arc(9, -0.5, 3.5, 0.2, Math.PI - 0.2); c.stroke();
+        c.fillStyle = '#1b1412';
+        c.beginPath(); c.ellipse(15, 2.5, 4, 2.8, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ff758f';
+        c.beginPath(); c.ellipse(11, 9.5, 3.2, 4.2, 0.1, 0, Math.PI * 2); c.fill(); c.stroke();
+
+        // Expanding translucent rainbow sleep bubble
+        const bubR = 4.5 + (breath + 1) * 3.2;
+        const bubGrad = c.createRadialGradient(8 + bubR * 0.4, 2, 1, 10 + bubR * 0.5, 4, bubR);
+        bubGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        bubGrad.addColorStop(0.55, 'rgba(173, 232, 255, 0.72)');
+        bubGrad.addColorStop(1, 'rgba(255, 182, 219, 0.58)');
+        c.fillStyle = bubGrad;
+        c.strokeStyle = 'rgba(56, 163, 241, 0.85)';
+        c.lineWidth = 1.6;
+        c.beginPath(); c.arc(10 + bubR * 0.5, 4, bubR, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        c.beginPath(); c.arc(8 + bubR * 0.4, 2, bubR * 0.28, 0, Math.PI * 2); c.fill();
+        c.restore();
+
+        // Floating animated Zzzs
+        for (let z = 0; z < 3; z++) {
+          const zp = (time * 0.55 + z * 0.33) % 1;
+          c.save();
+          c.globalAlpha = Math.sin(zp * Math.PI);
+          c.translate(32 + zp * 14 + Math.sin(zp * 6) * 4, -34 - zp * 34);
+          c.font = `900 ${13 + z * 3}px Baloo 2, sans-serif`;
+          c.lineWidth = 4;
+          c.strokeStyle = '#ffffff';
+          c.strokeText('Z', 0, 0);
+          c.fillStyle = '#2b6cb0';
+          c.fillText('Z', 0, 0);
+          c.restore();
+        }
+        c.restore();
+        return;
+      }
+
+      // 2. ACTIVE POSES (WAKE / CHASE / BITE)
+      const gallop = time * (isChase ? 22 : isBite ? 24 : 10);
+      const bodyBob = isChase
+        ? Math.sin(gallop) * -9 - 4
+        : isBite
+          ? Math.sin(gallop) * -2.5
+          : Math.sin(gallop) * -3;
+      const bodyTilt = isChase ? Math.cos(gallop) * 0.16 : isWake ? -0.14 : 0.05;
+
+      // Ground shadow
+      const dShadow = Math.max(0.76, 1 + bodyBob * 0.022);
+      c.fillStyle = 'rgba(22, 18, 28, 0.28)';
+      c.beginPath();
+      c.ellipse(2, 3, (isChase ? 44 : 38) * dShadow, 9 * dShadow, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Fiery speed aura behind galloping dog
+      if (isChase) {
+        const auraGrad = c.createLinearGradient(-72, -22, 10, -22);
+        auraGrad.addColorStop(0, 'rgba(255, 92, 0, 0)');
+        auraGrad.addColorStop(0.6, 'rgba(255, 159, 28, 0.26)');
+        auraGrad.addColorStop(1, 'rgba(255, 209, 102, 0.42)');
+        c.fillStyle = auraGrad;
+        c.beginPath();
+        c.moveTo(14, -44);
+        c.quadraticCurveTo(-36, -42, -74, -26 + Math.sin(time * 32) * 4);
+        c.quadraticCurveTo(-38, -10, 12, -10);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        c.lineWidth = 2.3;
+        c.beginPath();
+        c.moveTo(-66, -28); c.lineTo(-38, -28);
+        c.moveTo(-58, -16); c.lineTo(-34, -16);
+        c.moveTo(-48, -36); c.lineTo(-26, -36);
+        c.stroke();
+      }
+
+      c.translate(0, bodyBob);
+      c.rotate(bodyTilt);
+
+      // Articulated Dog Legs Helper
+      const drawDogLeg = (ox, oy, a1, a2, isBack) => {
+        const pts = limbPoints(ox, oy, 13, a1, 12, a2);
+        c.lineCap = 'round';
+        c.strokeStyle = INK;
+        c.lineWidth = 9.5;
+        c.beginPath(); c.moveTo(ox, oy); c.lineTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+        c.strokeStyle = isBack ? coatDark : coat;
+        c.lineWidth = 6.2;
+        c.beginPath(); c.moveTo(ox, oy); c.lineTo(pts.x1, pts.y1); c.stroke();
+        c.strokeStyle = isBack ? '#d48c46' : tan;
+        c.lineWidth = 5.4;
+        c.beginPath(); c.moveTo(pts.x1, pts.y1); c.lineTo(pts.x2, pts.y2); c.stroke();
+        // White paw
+        c.fillStyle = white;
+        c.strokeStyle = INK;
+        c.lineWidth = 2;
+        c.beginPath(); c.ellipse(pts.x2 + 2.5, pts.y2 + 1, 5.8, 3.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      };
+
+      const fSwing = isChase ? Math.sin(gallop) : isBite ? -0.35 : 0.1;
+      const bSwing = isChase ? Math.sin(gallop + Math.PI * 0.88) : isBite ? 0.45 : -0.1;
+
+      // Back pair of legs
+      drawDogLeg(-20, -16, bSwing * 0.88 - 0.15, 0.45, true);
+      drawDogLeg(14, -16, fSwing * 0.92 + 0.15, -0.45, true);
+
+      // Bushy wagging/bristled tail
+      const tailWag = isBite ? Math.sin(time * 34) * 0.52 : Math.sin(time * 16) * 0.22;
+      c.save();
+      c.translate(-27, -28);
+      c.rotate(-0.55 + tailWag);
+      c.fillStyle = coat;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.3;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(-18, -14, -26, -6);
+      c.quadraticCurveTo(-16, 4, 0, 4);
+      c.closePath();
+      c.fill(); c.stroke();
+      c.fillStyle = tan;
+      c.beginPath(); c.ellipse(-20, -6, 6, 3, -0.2, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Athletic lean torso + bristled back fur when angry
+      c.fillStyle = coat;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-28, -24);
+      // Bristled fur spikes along spine
+      if (isChase || isWake) {
+        c.lineTo(-20, -35); c.lineTo(-14, -30);
+        c.lineTo(-6, -38); c.lineTo(0, -31);
+        c.lineTo(10, -39); c.lineTo(16, -32);
+      } else {
+        c.quadraticCurveTo(-4, -36, 18, -32);
+      }
+      c.quadraticCurveTo(28, -26, 24, -14);
+      c.quadraticCurveTo(6, -10, -10, -14);
+      c.quadraticCurveTo(-26, -12, -28, -24);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Cool slate sheen + warm sunlight rim
+      c.strokeStyle = 'rgba(148, 185, 255, 0.26)';
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-10, -29); c.quadraticCurveTo(4, -32, 16, -27); c.stroke();
+      c.strokeStyle = 'rgba(255, 240, 180, 0.42)';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-18, -34); c.lineTo(-5, -37); c.lineTo(10, -38); c.stroke();
+
+      // Tan chest fur
+      c.fillStyle = tan;
+      c.beginPath(); c.ellipse(19, -20, 8, 9, 0.25, 0, Math.PI * 2); c.fill();
+      c.fillStyle = tanLight;
+      c.beginPath(); c.ellipse(21, -21, 3.8, 5.2, 0.2, 0, Math.PI * 2); c.fill();
+
+      // Front pair of legs
+      drawDogLeg(-16, -15, bSwing * 0.95 + 0.1, 0.35, false);
+      drawDogLeg(17, -15, fSwing * 0.98 - 0.1, -0.5, false);
+
+      // Red collar & bell
+      c.strokeStyle = '#e63946';
+      c.lineWidth = 5.5;
+      c.beginPath(); c.moveTo(14, -33); c.quadraticCurveTo(24, -24, 21, -14); c.stroke();
+      c.fillStyle = '#ffd166';
+      c.strokeStyle = INK;
+      c.lineWidth = 1.8;
+      c.beginPath(); c.arc(24, -14, 4.4, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      // Expressive Dog Head
+      c.save();
+      const headShake = isBite ? Math.sin(time * 38) * 0.15 : 0;
+      c.translate(24, -32);
+      c.rotate(headShake);
+
+      // Pointy alert ears
+      c.fillStyle = coat;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-6, -10); c.lineTo(-14, -28); c.lineTo(2, -14); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = tan;
+      c.beginPath(); c.moveTo(-6, -12); c.lineTo(-11, -23); c.lineTo(-1, -14); c.closePath(); c.fill();
+
+      c.fillStyle = coat;
+      c.beginPath(); c.moveTo(4, -12); c.lineTo(13, -27); c.lineTo(14, -8); c.closePath(); c.fill(); c.stroke();
+
+      // Cranium & sharp athletic snout
+      c.fillStyle = coat;
+      c.beginPath();
+      c.moveTo(-12, -2);
+      c.quadraticCurveTo(-12, -16, 4, -15);
+      c.quadraticCurveTo(16, -14, 18, -4);
+      c.lineTo(29, -1);
+      c.quadraticCurveTo(32, 4, 26, 9);
+      c.lineTo(10, 12);
+      c.quadraticCurveTo(-8, 12, -12, -2);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Tan muzzle + iconic 2 tan eyebrow spots ("Chó 4 mắt")
+      c.fillStyle = tan;
+      c.beginPath(); c.ellipse(16, 4, 12.5, 7, 0.05, 0, Math.PI * 2); c.fill();
+      c.fillStyle = tanLight;
+      c.beginPath(); c.ellipse(2, -7.5, 3.6, 2.2, -0.35, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(11, -8.2, 3.2, 2.0, 0.35, 0, Math.PI * 2); c.fill();
+
+      // Black nose
+      c.fillStyle = '#181312';
+      c.beginPath(); c.ellipse(28, -0.5, 4.2, 3.1, 0, 0, Math.PI * 2); c.fill();
+
+      // Fierce eyes
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = INK;
+      c.lineWidth = 1.8;
+      c.beginPath(); c.arc(6, -2.5, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#181312';
+      c.beginPath(); c.arc(7.2, -2.3, 1.8, 0, Math.PI * 2); c.fill();
+      // Angry furrowed brow
+      c.strokeStyle = INK;
+      c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(0, -6.5); c.lineTo(11, -3.2); c.stroke();
+
+      // Snarling teeth or clamped bite jaws
+      if (isBite) {
+        c.fillStyle = '#ffffff';
+        c.strokeStyle = INK;
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.moveTo(15, 5); c.lineTo(28, 4); c.lineTo(26, 9); c.lineTo(15, 8.5);
+        c.closePath();
+        c.fill(); c.stroke();
+        // Comic chomp sparks around jaws
+        c.strokeStyle = '#ffd166';
+        c.lineWidth = 2.4;
+        for (let k = 0; k < 4; k++) {
+          const ang = -0.8 + k * 0.55 + Math.sin(time * 20) * 0.1;
+          c.beginPath();
+          c.moveTo(28 + Math.cos(ang) * 7, 5 + Math.sin(ang) * 7);
+          c.lineTo(28 + Math.cos(ang) * 14, 5 + Math.sin(ang) * 14);
+          c.stroke();
+        }
+      } else {
+        // Open snarling mouth with sharp fangs
+        c.fillStyle = '#9d0208';
+        c.strokeStyle = INK;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(12, 4); c.lineTo(27, 4); c.quadraticCurveTo(25, 13, 14, 11); c.closePath();
+        c.fill(); c.stroke();
+        // Fangs
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.moveTo(16, 4); c.lineTo(18.5, 8.8); c.lineTo(21, 4);
+        c.moveTo(22.5, 4); c.lineTo(24.8, 8.4); c.lineTo(26.5, 4);
+        c.fill();
+
+        // Anime anger vein mark on temple
+        c.strokeStyle = '#ef233c';
+        c.lineWidth = 2.1;
+        c.beginPath();
+        c.moveTo(-4, -10); c.quadraticCurveTo(-1, -11, -2, -14);
+        c.moveTo(2, -10); c.quadraticCurveTo(-0.5, -11, 0.5, -14);
+        c.stroke();
+
+        // Angry steam puff & saliva droplet during chase
+        if (isChase) {
+          const puff = (time * 3.5) % 1;
+          c.save();
+          c.globalAlpha = 1 - puff;
+          c.fillStyle = '#ffffff';
+          c.strokeStyle = INK;
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(31 + puff * 12, -3 - puff * 6, 4 + puff * 3.2, 0, Math.PI * 2);
+          c.fill(); c.stroke();
+          c.fillStyle = '#b8f2ff';
+          c.beginPath();
+          c.ellipse(22 - puff * 16, 10 + puff * 8, 2.8, 1.5, -0.4, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+      }
+
+      c.restore(); // end head
+      c.restore();
+    }
+
+    /* =========================================================================
+       6. STUDIO ANIME MULTI-LAYER PARALLAX BACKGROUND
+    ========================================================================= */
+    // Deterministic fallen leaves & petals scattered along the sidewalk and asphalt road
+    const LEAF_COLORS = ['#e63946', '#ff595e', '#d97706', '#b45309', '#e9c46a', '#52b788', '#c94c24'];
+    const SIDEWALK_LEAVES = Array.from({ length: 34 }, (_, i) => ({
+      rx: ((i * 73 + 19) % 1200) + 10,
+      ry: ((i * 41 + 7) % 100) / 100,
+      rot: ((i * 53) % 360) * (Math.PI / 180),
+      size: 4.2 + (i % 4) * 1.15,
+      color: LEAF_COLORS[i % LEAF_COLORS.length],
+      isPetal: i % 3 === 0
+    }));
+    const ROAD_LEAVES = Array.from({ length: 52 }, (_, i) => ({
+      rx: ((i * 97 + 31) % 1200) + 10,
+      ry: 0.05 + ((i * 61 + 13) % 90) / 100,
+      rot: ((i * 71) % 360) * (Math.PI / 180),
+      size: 4.8 + (i % 5) * 1.2,
+      color: LEAF_COLORS[(i * 2 + 1) % LEAF_COLORS.length],
+      isPetal: i % 4 === 0
+    }));
+
+    function drawFallenLeaf(c, x, y, size, rot, color, isPetal) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      // Soft ground shadow beneath each leaf
+      c.fillStyle = 'rgba(20, 18, 26, 0.16)';
+      c.beginPath();
+      c.ellipse(1.2, 1.8, size, size * 0.45, 0, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = color;
+      if (isPetal) {
+        c.beginPath();
+        c.ellipse(0, 0, size * 0.85, size * 0.46, 0, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        // Pointed fallen leaf silhouette with central vein
+        c.beginPath();
+        c.moveTo(-size, 0);
+        c.quadraticCurveTo(0, -size * 0.65, size, 0);
+        c.quadraticCurveTo(0, size * 0.65, -size, 0);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = 'rgba(36, 25, 21, 0.35)';
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.moveTo(-size * 0.9, 0);
+        c.lineTo(size * 0.75, 0);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawRoadsideBush(c, bx, by, w, h, flowerColor = '#ff595e') {
+      c.save();
+      c.translate(bx, by);
+      // Ground shadow
+      c.fillStyle = 'rgba(20, 40, 35, 0.16)';
+      c.beginPath(); c.ellipse(0, 2, w * 0.54, 6, 0, 0, Math.PI * 2); c.fill();
+      // Back dark foliage
+      c.fillStyle = '#1b5e3c';
+      c.strokeStyle = INK;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(-w * 0.28, -h * 0.35, h * 0.48, 0, Math.PI * 2);
+      c.arc(w * 0.26, -h * 0.32, h * 0.45, 0, Math.PI * 2);
+      c.arc(0, -h * 0.52, h * 0.56, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+      // Sunlit front leaves
+      c.fillStyle = '#40a86b';
+      c.beginPath();
+      c.arc(-w * 0.16, -h * 0.36, h * 0.36, 0, Math.PI * 2);
+      c.arc(w * 0.16, -h * 0.38, h * 0.34, 0, Math.PI * 2);
+      c.arc(0, -h * 0.55, h * 0.38, 0, Math.PI * 2);
+      c.fill();
+      // Little roadside blossoms
+      if (flowerColor) {
+        c.fillStyle = flowerColor;
+        c.beginPath(); c.arc(-w * 0.18, -h * 0.48, 3.2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(w * 0.12, -h * 0.58, 3.0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(w * 0.24, -h * 0.34, 2.8, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    }
+
+    function drawStreetTree(c, treeX, treeY, variant, sidewalkY, time) {
+      const sway = Math.sin(time * 1.6 + treeX * 0.01) * 2.5;
+      const sc = variant === 'giantPhuong' ? 1.0 : variant === 'midPhuong' ? 0.82 : variant === 'bangLang' ? 0.78 : 0.86;
+
+      c.save();
+      c.translate(treeX, treeY);
+
+      // Dappled canopy shadow on sidewalk & road edge
+      c.fillStyle = 'rgba(20, 40, 45, 0.15)';
+      c.beginPath();
+      c.ellipse(10, (sidewalkY - treeY) + 12, 114 * sc, 21 * sc, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // Brick sidewalk tree-planter curb for street trees
+      if (variant !== 'giantPhuong') {
+        c.fillStyle = '#d4a373';
+        c.strokeStyle = '#6b4226';
+        c.lineWidth = 2;
+        roundRectPath(c, -26 * sc, -6, 52 * sc, 12, 4);
+        c.fill(); c.stroke();
+        c.fillStyle = '#583a22';
+        c.fillRect(-20 * sc, -4, 40 * sc, 5);
+      }
+
+      // Trunk with cel-shaded bark
+      const barkGrad = c.createLinearGradient(-18 * sc, 0, 18 * sc, 0);
+      barkGrad.addColorStop(0, '#5a3614');
+      barkGrad.addColorStop(0.55, '#8a5628');
+      barkGrad.addColorStop(1, '#4a2b0e');
+      c.fillStyle = barkGrad;
+      c.strokeStyle = INK;
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-21 * sc, 0);
+      c.quadraticCurveTo(-12 * sc, -68 * sc, -11 * sc, -138 * sc);
+      c.lineTo(11 * sc, -138 * sc);
+      c.quadraticCurveTo(12 * sc, -68 * sc, 21 * sc, 0);
+      c.closePath();
+      c.fill(); c.stroke();
+
+      // Secondary forks
+      c.lineWidth = 6 * sc;
+      c.strokeStyle = '#6e431c';
+      c.beginPath();
+      c.moveTo(-4 * sc, -115 * sc); c.lineTo(-34 * sc, -148 * sc);
+      c.moveTo(4 * sc, -112 * sc); c.lineTo(36 * sc, -148 * sc);
+      c.stroke();
+
+      c.translate(sway, 0);
+
+      // Foliage Palette per Tree Type
+      const darkGreen = variant === 'shade' ? '#1b4d3e' : '#245841';
+      const midGreen = variant === 'shade' ? '#2d8a68' : '#3d946c';
+      const lightGreen = variant === 'shade' ? '#74d680' : '#74c975';
+
+      // Layered Green Canopy
+      c.fillStyle = darkGreen;
+      c.beginPath();
+      c.arc(-58 * sc, -145 * sc, 64 * sc, 0, Math.PI * 2);
+      c.arc(58 * sc, -150 * sc, 68 * sc, 0, Math.PI * 2);
+      c.arc(0, -195 * sc, 78 * sc, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = midGreen;
+      c.beginPath();
+      c.arc(-42 * sc, -158 * sc, 52 * sc, 0, Math.PI * 2);
+      c.arc(42 * sc, -162 * sc, 54 * sc, 0, Math.PI * 2);
+      c.arc(0, -198 * sc, 60 * sc, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = lightGreen;
+      c.beginPath();
+      c.arc(-28 * sc, -175 * sc, 34 * sc, 0, Math.PI * 2);
+      c.arc(34 * sc, -178 * sc, 36 * sc, 0, Math.PI * 2);
+      c.arc(4 * sc, -216 * sc, 32 * sc, 0, Math.PI * 2);
+      c.fill();
+
+      // Seasonal Blossoms (Phượng Vĩ red-orange OR Bằng Lăng violet-pink)
+      if (variant === 'giantPhuong' || variant === 'midPhuong') {
+        const blossoms = [
+          [-74,-154,22], [-34,-204,26], [26,-210,28], [72,-160,24],
+          [0,-172,24], [-52,-128,18], [50,-130,19], [-12,-142,16]
+        ];
+        blossoms.forEach(([bx, by, br], idx) => {
+          c.fillStyle = idx % 2 === 0 ? '#e63946' : '#ff595e';
+          c.beginPath(); c.arc(bx * sc, by * sc, br * sc, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#ff924c';
+          c.beginPath(); c.arc((bx - br * 0.22) * sc, (by - br * 0.24) * sc, br * 0.38 * sc, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#ffd166';
+          c.beginPath(); c.arc((bx - br * 0.32) * sc, (by - br * 0.32) * sc, br * 0.14 * sc, 0, Math.PI * 2); c.fill();
+        });
+      } else if (variant === 'bangLang') {
+        const purples = [
+          [-62,-152,22], [-22,-205,25], [32,-200,26], [64,-154,21],
+          [-6,-168,20], [-42,-130,16], [42,-132,17]
+        ];
+        purples.forEach(([bx, by, br], idx) => {
+          c.fillStyle = idx % 2 === 0 ? '#9d4edd' : '#c77dff';
+          c.beginPath(); c.arc(bx * sc, by * sc, br * sc, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#f3d5ff';
+          c.beginPath(); c.arc((bx - br * 0.24) * sc, (by - br * 0.24) * sc, br * 0.34 * sc, 0, Math.PI * 2); c.fill();
+        });
+      }
+
+      c.restore();
+    }
+
+    function drawBackground(c, w, h, scrollX, time, petals, sunMotes) {
+      const horizonY = h * 0.53;
+      const sidewalkY = h * 0.62;
+
+      // 1. Sky Gradient + Rotating God-Rays + Sun + Lens Flare
+      const skyGrad = c.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#167ad9');
+      skyGrad.addColorStop(0.45, '#4eb4ff');
+      skyGrad.addColorStop(0.82, '#aee4ff');
+      skyGrad.addColorStop(1, '#fff3d6');
+      c.fillStyle = skyGrad;
+      c.fillRect(0, 0, w, horizonY);
+
+      const sunX = w * 0.85;
+      const sunY = h * 0.13;
+      c.save();
+      c.translate(sunX, sunY);
+      c.rotate(time * 0.05);
+      for (let i = 0; i < 12; i++) {
+        c.fillStyle = i % 2 === 0 ? 'rgba(255, 248, 200, 0.09)' : 'rgba(255, 232, 165, 0.05)';
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.arc(0, 0, Math.max(w, h) * 0.68, (i / 12) * Math.PI * 2, ((i + 0.34) / 12) * Math.PI * 2);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      const sunGlow = c.createRadialGradient(sunX, sunY, 10, sunX, sunY, 135);
+      sunGlow.addColorStop(0, 'rgba(255, 252, 214, 0.98)');
+      sunGlow.addColorStop(0.35, 'rgba(255, 224, 118, 0.44)');
+      sunGlow.addColorStop(1, 'rgba(255, 224, 102, 0)');
+      c.fillStyle = sunGlow;
+      c.beginPath(); c.arc(sunX, sunY, 135, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff9cc';
+      c.beginPath(); c.arc(sunX, sunY, 27, 0, Math.PI * 2); c.fill();
+
+      // Cinema lens flare
+      c.save();
+      c.globalAlpha = 0.16;
+      c.fillStyle = '#ffe599';
+      c.beginPath(); c.arc(sunX - w * 0.12, sunY + h * 0.08, 16, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#90e0ef';
+      c.beginPath(); c.arc(sunX - w * 0.21, sunY + h * 0.14, 9, 0, Math.PI * 2); c.fill();
+      c.restore();
+
+      // Soft cel-shaded fluffy clouds
+      const cloudOff = -((scrollX * 0.08 + time * 8) % 420 + 420) % 420;
+      for (let cx = cloudOff - 120; cx < w + 260; cx += 420) {
+        c.fillStyle = 'rgba(210, 236, 255, 0.72)';
+        c.beginPath();
+        c.arc(cx + 35, h * 0.17, 34, 0, Math.PI * 2);
+        c.arc(cx + 75, h * 0.15, 42, 0, Math.PI * 2);
+        c.arc(cx + 118, h * 0.18, 30, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        c.beginPath();
+        c.arc(cx + 35, h * 0.16, 30, 0, Math.PI * 2);
+        c.arc(cx + 75, h * 0.14, 38, 0, Math.PI * 2);
+        c.arc(cx + 115, h * 0.17, 26, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Flying swallows (chim én)
+      c.strokeStyle = '#1b4965';
+      c.lineWidth = 2;
+      for (let b = 0; b < 4; b++) {
+        const bx = ((w - ((time * 28 + b * 230) % (w + 180))) + 90);
+        const by = h * (0.1 + (b % 3) * 0.06) + Math.sin(time * 4 + b) * 6;
+        const flap = Math.sin(time * 10 + b * 2) * 5;
+        c.beginPath();
+        c.moveTo(bx - 8, by + flap);
+        c.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        c.quadraticCurveTo(bx + 3, by - 4, bx + 8, by + flap);
+        c.stroke();
+      }
+
+      // 2. Distant Skyline & Misty Green Hills
+      c.fillStyle = '#79c2b2';
+      for (let x = -((scrollX * 0.1) % 320); x < w + 320; x += 320) {
+        c.fillRect(x + 40, horizonY - 125, 42, 95);
+        c.fillRect(x + 90, horizonY - 108, 55, 78);
+        c.fillRect(x + 190, horizonY - 134, 38, 104);
+      }
+      c.fillStyle = '#5eb591';
+      for (let x = -((scrollX * 0.14) % 240); x < w + 240; x += 240) {
+        c.beginPath(); c.arc(x, horizonY - 26, 95, 0, Math.PI * 2); c.fill();
+      }
+
+      // 3. Repeating Schoolyard & Vietnamese Town Street Tile
+      const tileW = 1220;
+      const startTile = -((scrollX * 0.85) % tileW + tileW) % tileW - tileW;
+
+      for (let base = startTile; base < w + tileW; base += tileW) {
+        // --- Classic Yellow Vietnamese School Building ---
+        const schX = base + 30;
+        const schW = 540;
+        const schH = 165;
+        const schY = horizonY - schH + 14;
+
+        c.fillStyle = '#f9dc70';
+        c.strokeStyle = '#7f4f24';
+        c.lineWidth = 2.4;
+        c.fillRect(schX, schY, schW, schH);
+        c.strokeRect(schX, schY, schW, schH);
+
+        // Floor divider & warm balcony shading
+        c.fillStyle = '#e5b94c';
+        c.fillRect(schX, schY + 76, schW, 12);
+
+        // School Windows (2 floors)
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 9; col++) {
+            const wx = schX + 24 + col * 56;
+            const wy = schY + 18 + row * 80;
+            c.fillStyle = '#74c0fc';
+            c.strokeStyle = '#ffffff';
+            c.lineWidth = 2.2;
+            c.fillRect(wx, wy, 34, 42);
+            c.strokeRect(wx, wy, 34, 42);
+            // Glass diagonal shine
+            c.fillStyle = 'rgba(255,255,255,0.42)';
+            c.beginPath();
+            c.moveTo(wx + 3, wy + 25); c.lineTo(wx + 18, wy + 3);
+            c.lineTo(wx + 25, wy + 3); c.lineTo(wx + 3, wy + 34);
+            c.closePath(); c.fill();
+            // Mullion cross
+            c.beginPath();
+            c.moveTo(wx + 17, wy); c.lineTo(wx + 17, wy + 42);
+            c.moveTo(wx, wy + 21); c.lineTo(wx + 34, wy + 21);
+            c.stroke();
+          }
+        }
+
+        // Red Tiled Roof + Clock Pediment + Waving Vietnamese Flag
+        const roofGrad = c.createLinearGradient(0, schY - 28, 0, schY);
+        roofGrad.addColorStop(0, '#ef4755');
+        roofGrad.addColorStop(1, '#b5171e');
+        c.fillStyle = roofGrad;
+        c.strokeStyle = '#7f4f24';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(schX - 12, schY);
+        c.lineTo(schX + schW + 12, schY);
+        c.lineTo(schX + schW - 14, schY - 28);
+        c.lineTo(schX + 14, schY - 28);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.strokeStyle = 'rgba(120, 0, 0, 0.35)';
+        c.lineWidth = 1.4;
+        for (let rx = schX + 16; rx < schX + schW - 10; rx += 18) {
+          c.beginPath(); c.moveTo(rx, schY - 27); c.lineTo(rx - 4, schY); c.stroke();
+        }
+        c.fillStyle = '#ffd166';
+        c.fillRect(schX + 12, schY - 31, schW - 24, 4);
+
+        // Central Clock Pediment
+        const pedX = schX + schW * 0.5;
+        c.fillStyle = '#f9dc70';
+        c.strokeStyle = '#7f4f24';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(pedX - 36, schY); c.lineTo(pedX, schY - 36); c.lineTo(pedX + 36, schY);
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(pedX, schY - 14, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = INK;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(pedX, schY - 14); c.lineTo(pedX, schY - 20);
+        c.moveTo(pedX, schY - 14); c.lineTo(pedX + 5, schY - 13);
+        c.stroke();
+
+        // Waving Red Flag with Golden Star
+        const flagX = schX + schW - 42;
+        const flagTopY = schY - 68;
+        c.strokeStyle = '#e2e8f0';
+        c.lineWidth = 3.2;
+        c.beginPath(); c.moveTo(flagX, schY - 22); c.lineTo(flagX, flagTopY); c.stroke();
+        c.fillStyle = '#ffd166';
+        c.beginPath(); c.arc(flagX, flagTopY, 3.6, 0, Math.PI * 2); c.fill();
+        const fw = Math.sin(time * 6.5) * 4;
+        c.fillStyle = '#da251d';
+        c.strokeStyle = '#8b0000';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(flagX + 1.5, flagTopY + 3);
+        c.quadraticCurveTo(flagX + 16, flagTopY - 1 + fw, flagX + 33, flagTopY + 4 - fw * 0.6);
+        c.lineTo(flagX + 33, flagTopY + 23 - fw * 0.6);
+        c.quadraticCurveTo(flagX + 16, flagTopY + 19 + fw, flagX + 1.5, flagTopY + 23);
+        c.closePath();
+        c.fill(); c.stroke();
+        c.fillStyle = '#ffde00';
+        c.beginPath();
+        const stX = flagX + 17;
+        const stY = flagTopY + 13 + fw * 0.35;
+        for (let sp = 0; sp < 10; sp++) {
+          const a = (sp * Math.PI) / 5 - Math.PI / 2;
+          const sr = sp % 2 === 0 ? 5.2 : 2.1;
+          if (sp === 0) c.moveTo(stX + Math.cos(a) * sr, stY + Math.sin(a) * sr);
+          else c.lineTo(stX + Math.cos(a) * sr, stY + Math.sin(a) * sr);
+        }
+        c.closePath(); c.fill();
+
+        // --- Yellow School Fence + Red Diamond Lattice Gate + Spherical Pillar Caps ---
+        const wallY = horizonY - 68;
+        c.fillStyle = '#f4d35e';
+        c.strokeStyle = '#8d5b28';
+        c.lineWidth = 2.2;
+        c.fillRect(base + 20, wallY, 270, 82);
+        c.strokeRect(base + 20, wallY, 270, 82);
+        // Green fence slats
+        c.fillStyle = '#52b788';
+        for (let fx = base + 38; fx < base + 275; fx += 24) {
+          roundRectPath(c, fx, wallY + 14, 11, 48, 5);
+          c.fill(); c.stroke();
+        }
+
+        // Red Iron Diamond-Lattice Gate
+        const gateX = base + 314;
+        const gateW = 148;
+        c.fillStyle = '#d62828';
+        c.strokeStyle = '#780000';
+        c.lineWidth = 2.5;
+        c.strokeRect(gateX, wallY + 6, gateW, 74);
+        for (let gx = gateX + 12; gx < gateX + gateW; gx += 14) {
+          c.beginPath(); c.moveTo(gx, wallY + 6); c.lineTo(gx, wallY + 80); c.stroke();
+        }
+        // Criss-cross red diamond lattice
+        c.lineWidth = 2;
+        for (let gx = gateX; gx < gateX + gateW - 14; gx += 18) {
+          c.beginPath();
+          c.moveTo(gx, wallY + 38); c.lineTo(gx + 18, wallY + 66);
+          c.moveTo(gx + 18, wallY + 38); c.lineTo(gx, wallY + 66);
+          c.stroke();
+        }
+
+        // Gate Pillars with glossy cream sphere toppers
+        [base + 292, base + 462].forEach(px => {
+          c.fillStyle = '#f9dc70';
+          c.strokeStyle = '#8d5b28';
+          c.lineWidth = 2.2;
+          c.fillRect(px, wallY - 22, 24, 104);
+          c.strokeRect(px, wallY - 22, 24, 104);
+          c.fillStyle = '#c1121f';
+          c.fillRect(px + 6, wallY - 4, 12, 48);
+          c.fillStyle = '#fff3cf';
+          c.beginPath(); c.arc(px + 12, wallY - 32, 12, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = '#ffffff';
+          c.beginPath(); c.arc(px + 8, wallY - 36, 3.5, 0, Math.PI * 2); c.fill();
+        });
+
+        // Parked Vintage Bicycle leaning by school fence
+        const bikeX = base + 175;
+        const bikeY = horizonY + 8;
+        c.strokeStyle = '#1b4332';
+        c.lineWidth = 2.6;
+        c.beginPath(); c.arc(bikeX, bikeY - 12, 12, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(bikeX + 36, bikeY - 12, 12, 0, Math.PI * 2); c.stroke();
+        c.beginPath();
+        c.moveTo(bikeX, bikeY - 12); c.lineTo(bikeX + 16, bikeY - 24);
+        c.lineTo(bikeX + 32, bikeY - 24); c.lineTo(bikeX + 36, bikeY - 12);
+        c.moveTo(bikeX + 16, bikeY - 24); c.lineTo(bikeX + 18, bikeY - 12);
+        c.stroke();
+
+        // Street Milk-Tea / Snack Cart
+        const cartX = base + 555;
+        const cartY = horizonY - 40;
+        c.fillStyle = '#edf2f4';
+        c.strokeStyle = '#495057';
+        c.lineWidth = 2.2;
+        c.fillRect(cartX, cartY, 78, 52); c.strokeRect(cartX, cartY, 78, 52);
+        // Colorful juice bottles inside glass case
+        ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#fb8500'].forEach((col, bi) => {
+          c.fillStyle = col;
+          roundRectPath(c, cartX + 9 + bi * 13, cartY + 10, 9, 18, 3);
+          c.fill();
+        });
+        // Striped umbrella
+        c.strokeStyle = '#495057';
+        c.lineWidth = 3;
+        c.beginPath(); c.moveTo(cartX + 39, cartY); c.lineTo(cartX + 39, cartY - 34); c.stroke();
+        ['#e63946', '#ffffff', '#1d3557', '#ffd166'].forEach((col, ui) => {
+          c.fillStyle = col;
+          c.beginPath();
+          c.moveTo(cartX + 39, cartY - 36);
+          c.lineTo(cartX + 3 + ui * 18, cartY - 18);
+          c.lineTo(cartX + 21 + ui * 18, cartY - 18);
+          c.closePath(); c.fill();
+        });
+        // Signboard
+        c.fillStyle = '#ffd166';
+        c.strokeStyle = '#495057';
+        c.lineWidth = 1.6;
+        roundRectPath(c, cartX + 6, cartY + 33, 66, 15, 3);
+        c.fill(); c.stroke();
+        c.fillStyle = '#b5171e';
+        c.font = '900 8.5px Nunito, sans-serif';
+        c.textAlign = 'center';
+        c.fillText('TRÀ SỮA 15K', cartX + 39, cartY + 43);
+        // Wheels
+        c.fillStyle = '#2b2d42';
+        c.beginPath(); c.arc(cartX + 16, cartY + 54, 8, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(cartX + 62, cartY + 54, 8, 0, Math.PI * 2); c.fill();
+
+        // --- Row of Colorful Vietnamese Townhouses ---
+        const houseColors = ['#ffd166', '#90e0ef', '#ffbe98', '#caffbf'];
+        const awningColors = ['#e63946', '#2a9d8f', '#1d3557', '#f77f00'];
+        for (let i = 0; i < 4; i++) {
+          const hx = base + 655 + i * 136;
+          const hy = horizonY - 175;
+          c.fillStyle = houseColors[i];
+          c.strokeStyle = '#5c4738';
+          c.lineWidth = 2.2;
+          c.fillRect(hx, hy, 132, 189);
+          c.strokeRect(hx, hy, 132, 189);
+
+          // Upper balcony & potted flowers
+          c.fillStyle = '#74c0fc';
+          c.fillRect(hx + 18, hy + 28, 96, 52);
+          c.strokeRect(hx + 18, hy + 28, 96, 52);
+          c.fillStyle = '#ffffff';
+          for (let rx = hx + 20; rx < hx + 114; rx += 10) {
+            c.fillRect(rx, hy + 60, 4, 22);
+          }
+          c.fillStyle = '#2a9d8f';
+          for (let fx = hx + 28; fx < hx + 108; fx += 24) {
+            c.beginPath(); c.arc(fx, hy + 59, 6, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#ff595e';
+            c.beginPath(); c.arc(fx, hy + 55, 2.5, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#2a9d8f';
+          }
+
+          // Striped Shop Awning
+          for (let st = 0; st < 6; st++) {
+            c.fillStyle = st % 2 === 0 ? awningColors[i] : '#ffffff';
+            c.fillRect(hx + 8 + st * 19.3, hy + 96, 19.3, 18);
+          }
+          c.strokeRect(hx + 8, hy + 96, 116, 18);
+
+          // Corrugated Metal Shutter Door
+          c.fillStyle = '#6c757d';
+          c.fillRect(hx + 16, hy + 118, 100, 69);
+          c.strokeStyle = 'rgba(33, 37, 41, 0.35)';
+          c.lineWidth = 1.4;
+          for (let sy = hy + 126; sy < hy + 185; sy += 8) {
+            c.beginPath(); c.moveTo(hx + 16, sy); c.lineTo(hx + 116, sy); c.stroke();
+          }
+
+          // Air-Conditioner unit
+          if (i % 2 === 1) {
+            c.fillStyle = '#f8f9fa';
+            c.strokeStyle = '#495057';
+            c.lineWidth = 1.5;
+            roundRectPath(c, hx + 8, hy + 14, 24, 15, 2);
+            c.fill(); c.stroke();
+            c.fillStyle = '#adb5bd';
+            c.beginPath(); c.arc(hx + 17, hy + 21.5, 4.5, 0, Math.PI * 2); c.fill();
+          }
+        }
+
+        // Festive colorful triangle bunting strung across townhouses
+        c.strokeStyle = '#495057';
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(base + 662, horizonY - 72);
+        c.quadraticCurveTo(base + 920, horizonY - 46, base + 1185, horizonY - 72);
+        c.stroke();
+        const flagCols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#fb8500'];
+        for (let f = 0; f < 14; f++) {
+          const ft = (f + 0.5) / 14;
+          const fx = base + 662 + ft * 523;
+          const fy = horizonY - 72 + Math.sin(ft * Math.PI) * 14;
+          c.fillStyle = flagCols[f % flagCols.length];
+          c.beginPath();
+          c.moveTo(fx - 7, fy); c.lineTo(fx + 7, fy);
+          c.lineTo(fx + Math.sin(time * 5 + f) * 2, fy + 12);
+          c.closePath(); c.fill();
+        }
+
+        // Yellow Triangular School-Zone Street Sign
+        const signX = base + 536;
+        const signY = horizonY + 14;
+        c.strokeStyle = '#6c757d';
+        c.lineWidth = 3.5;
+        c.beginPath(); c.moveTo(signX, signY); c.lineTo(signX, signY - 64); c.stroke();
+        c.fillStyle = '#ffd166';
+        c.strokeStyle = '#d90429';
+        c.lineWidth = 3.2;
+        c.beginPath();
+        c.moveTo(signX, signY - 88); c.lineTo(signX - 15, signY - 62); c.lineTo(signX + 15, signY - 62);
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = INK;
+        c.beginPath(); c.arc(signX, signY - 73, 2.5, 0, Math.PI * 2); c.fill();
+        c.fillRect(signX - 2, signY - 70, 4, 6);
+
+        // --- Lush Roadside Bushes & Multiple Street Trees ---
+        drawRoadsideBush(c, base + 242, horizonY + 18, 66, 36, '#ffd166');
+        drawRoadsideBush(c, base + 638, horizonY + 18, 56, 32, '#ff595e');
+        drawRoadsideBush(c, base + 918, horizonY + 18, 62, 34, '#c77dff');
+        drawRoadsideBush(c, base + 1178, horizonY + 18, 58, 32, '#ffd166');
+
+        // 4 varied trees lining the roadside per street tile!
+        drawStreetTree(c, base + 82, horizonY + 18, 'giantPhuong', sidewalkY, time);
+        drawStreetTree(c, base + 498, horizonY + 18, 'midPhuong', sidewalkY, time);
+        drawStreetTree(c, base + 772, horizonY + 18, 'shade', sidewalkY, time);
+        drawStreetTree(c, base + 1058, horizonY + 18, 'bangLang', sidewalkY, time);
+
+        // Utility Pole & Sagging Power Lines
+        const poleX = base + 644;
+        c.fillStyle = '#adb5bd';
+        c.strokeStyle = '#495057';
+        c.lineWidth = 2;
+        c.fillRect(poleX - 7, 0, 14, horizonY + 14);
+        c.strokeRect(poleX - 7, 0, 14, horizonY + 14);
+        // Tangled wire loop
+        c.strokeStyle = '#212529';
+        c.lineWidth = 1.6;
+        for (let wIdx = 0; wIdx < 4; wIdx++) {
+          const wy = 44 + wIdx * 10;
+          c.beginPath();
+          c.moveTo(base, wy);
+          c.quadraticCurveTo(base + tileW * 0.5, wy + 22, base + tileW, wy);
+          c.stroke();
+        }
+      }
+
+      // 4. Tiled Sidewalk with Curb & Fallen Red Petals
+      c.fillStyle = '#e6ddd0';
+      c.fillRect(0, horizonY + 10, w, sidewalkY - horizonY - 8);
+      c.fillStyle = '#cfc4b4';
+      c.fillRect(0, sidewalkY - 6, w, 9);
+      c.strokeStyle = 'rgba(110, 95, 80, 0.25)';
+      c.lineWidth = 1.5;
+      const tileOff = -((scrollX * 0.95) % 64 + 64) % 64;
+      for (let tx = tileOff; tx < w + 64; tx += 64) {
+        c.beginPath(); c.moveTo(tx, horizonY + 10); c.lineTo(tx - 16, sidewalkY - 6); c.stroke();
+      }
+
+      // Scattered fallen leaves & petals resting on the sidewalk
+      const swLeafBase = -((scrollX * 0.95) % tileW + tileW) % tileW - tileW;
+      const swTop = horizonY + 14;
+      const swSpan = Math.max(12, sidewalkY - swTop - 8);
+      for (let sb = swLeafBase; sb < w + tileW; sb += tileW) {
+        SIDEWALK_LEAVES.forEach(lf => {
+          const lx = sb + lf.rx;
+          if (lx < -20 || lx > w + 20) return;
+          drawFallenLeaf(c, lx, swTop + lf.ry * swSpan, lf.size, lf.rot, lf.color, lf.isPetal);
+        });
+      }
+
+      // 5. Asphalt Road with Zebra Crossing & Markings
+      const roadGrad = c.createLinearGradient(0, sidewalkY + 2, 0, h);
+      roadGrad.addColorStop(0, '#9faac0');
+      roadGrad.addColorStop(0.55, '#8a96ac');
+      roadGrad.addColorStop(1, '#737f96');
+      c.fillStyle = roadGrad;
+      c.fillRect(0, sidewalkY + 2, w, h - sidewalkY);
+
+      // Pedestrian Zebra Crossing
+      const zOff = -((scrollX * 1.05) % tileW + tileW) % tileW;
+      c.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      for (let zb = zOff + 250; zb < w + tileW; zb += tileW) {
+        for (let st = 0; st < 5; st++) {
+          const sy = sidewalkY + 22 + st * ((h - sidewalkY - 40) / 5);
+          roundRectPath(c, zb - st * 10, sy, 92, 16, 4);
+          c.fill();
+        }
+      }
+
+      // Road center dashes & texture
+      const roadOff = -((scrollX * 1.1) % 180 + 180) % 180;
+      c.fillStyle = 'rgba(255, 248, 220, 0.32)';
+      const dashY = sidewalkY + (h - sidewalkY) * 0.48;
+      for (let rx = roadOff; rx < w + 180; rx += 180) {
+        roundRectPath(c, rx, dashY, 64, 6, 3);
+        c.fill();
+      }
+      c.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let rx = roadOff; rx < w + 180; rx += 180) {
+        c.beginPath(); c.ellipse(rx + 40, sidewalkY + 46, 18, 4.5, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(rx + 125, sidewalkY + 120, 24, 5, 0, 0, Math.PI * 2); c.fill();
+      }
+
+      // Scattered fallen leaves & flamboyant petals on the asphalt road!
+      const rdLeafBase = -((scrollX * 1.1) % tileW + tileW) % tileW - tileW;
+      const rdTop = sidewalkY + 8;
+      const rdSpan = Math.max(40, h - rdTop - 10);
+      for (let rb = rdLeafBase; rb < w + tileW; rb += tileW) {
+        ROAD_LEAVES.forEach(lf => {
+          const lx = rb + lf.rx;
+          if (lx < -20 || lx > w + 20) return;
+          drawFallenLeaf(c, lx, rdTop + lf.ry * rdSpan, lf.size, lf.rot, lf.color, lf.isPetal);
+        });
+      }
+
+      // 6. Falling Petals & Drifting Golden Sunlight Motes
+      c.fillStyle = '#e63946';
+      petals.forEach(p => {
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        c.beginPath(); c.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); c.fill();
+        c.restore();
+      });
+
+      sunMotes.forEach(m => {
+        const glow = 0.25 + Math.sin(time * 2.4 + m.phase) * 0.18;
+        c.fillStyle = `rgba(255, 249, 204, ${glow})`;
+        c.beginPath(); c.arc(m.x, m.y, m.r, 0, Math.PI * 2); c.fill();
+      });
+    }
+
+    // Foreground 2.5D Ceramic Potted Plants (bottom left)
+    function drawForegroundPots(c, w, h, scrollX, time) {
+      const sway = Math.sin(time * 2.2) * 0.05;
+      const offsetX = -((scrollX * 1.28) % (w + 680));
+      const baseX = scrollX === 0 ? 18 : offsetX + 18;
+      if (baseX < -240 || baseX > w + 100) return;
+
+      const drawCeramicPot = (px, py, pw, ph, leafCount) => {
+        c.save();
+        c.translate(px, py);
+        // Lush green leaves swaying
+        for (let i = 0; i < leafCount; i++) {
+          const ang = -0.75 + (i / (leafCount - 1)) * 1.5 + sway;
+          c.save();
+          c.translate(pw / 2, 4);
+          c.rotate(ang);
+          c.fillStyle = i % 2 === 0 ? '#2d9c5a' : '#52b788';
+          c.strokeStyle = INK;
+          c.lineWidth = 2.2;
+          c.beginPath();
+          c.ellipse(0, -34, 13, 34, 0, 0, Math.PI * 2);
+          c.fill(); c.stroke();
+          c.restore();
+        }
+        // White ceramic pot with blue circle motifs
+        c.fillStyle = '#f8f9fa';
+        c.strokeStyle = '#1d4e89';
+        c.lineWidth = 2.5;
+        roundRectPath(c, 0, 0, pw, ph, 10);
+        c.fill(); c.stroke();
+        c.strokeStyle = '#2b6cb0';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(4, 14); c.lineTo(pw - 4, 14);
+        c.moveTo(4, ph - 14); c.lineTo(pw - 4, ph - 14);
+        c.stroke();
+        for (let cx = 13; cx < pw - 8; cx += 14) {
+          c.beginPath(); c.arc(cx, ph / 2, 5, 0, Math.PI * 2); c.stroke();
+        }
+        c.restore();
+      };
+
+      drawCeramicPot(baseX, h - 86, 68, 88, 5);
+      drawCeramicPot(baseX + 74, h - 74, 58, 76, 4);
+
+      // Little terracotta flower pot
+      c.save();
+      c.translate(baseX + 140, h - 50);
+      c.fillStyle = '#2d9c5a';
+      c.beginPath(); c.arc(22, 0, 20, Math.PI, 0); c.fill();
+      [10, 22, 34].forEach(fx => {
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(fx, -11, 5.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffd166';
+        c.beginPath(); c.arc(fx, -11, 2.2, 0, Math.PI * 2); c.fill();
+      });
+      c.fillStyle = '#d96b43';
+      c.strokeStyle = INK;
+      c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(4, 0); c.lineTo(40, 0); c.lineTo(35, 52); c.lineTo(9, 52); c.closePath();
+      c.fill(); c.stroke();
+      c.restore();
+    }
+
+    /* =========================================================================
+       7. ANIME CLOSE-UP TWIG SNAP CUTSCENE RENDERER
+    ========================================================================= */
+    function drawTwigSnapZoom(c, w, h, progress, culprit) {
+      // Smooth pop-in -> hold -> zoom-out transition
+      const intro = Math.min(1, progress / 0.14);
+      const outro = progress > 0.84 ? Math.max(0, 1 - (progress - 0.84) / 0.16) : 1;
+      const alpha = Math.min(intro, outro);
+      const zoomScale = 0.84 + 0.16 * intro + (1 - outro) * 0.18;
+
+      c.save();
+      c.globalAlpha = alpha;
+
+      // Dark cinema backdrop
+      c.fillStyle = 'rgba(18, 12, 16, 0.72)';
+      c.fillRect(0, 0, w, h);
+
+      // Center Comic Cutscene Frame
+      const fw = Math.min(w * 0.84, 620);
+      const fh = Math.min(h * 0.62, 370);
+      const fx = (w - fw) / 2;
+      const fy = (h - fh) / 2;
+
+      c.save();
+      c.translate(w / 2, h / 2);
+      c.scale(zoomScale, zoomScale);
+      const impactShake = (progress > 0.25 && progress < 0.52) ? (1 - (progress - 0.25) / 0.27) * 14 : 0;
+      c.translate((Math.random() - 0.5) * impactShake, (Math.random() - 0.5) * impactShake);
+      c.translate(-w / 2, -h / 2);
+
+      // Outer white comic border + ink stroke
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = INK;
+      c.lineWidth = 6;
+      roundRectPath(c, fx - 8, fy - 8, fw + 16, fh + 16, 22);
+      c.fill(); c.stroke();
+
+      // Clip interior
+      c.save();
+      roundRectPath(c, fx, fy, fw, fh, 16);
+      c.clip();
+
+      // Warm road ground + dramatic radial speedlines
+      const bgGrad = c.createRadialGradient(w / 2, fy + fh * 0.58, 24, w / 2, fy + fh * 0.58, fw * 0.7);
+      bgGrad.addColorStop(0, '#fff3bf');
+      bgGrad.addColorStop(0.55, '#ffd6a5');
+      bgGrad.addColorStop(1, '#ff758f');
+      c.fillStyle = bgGrad;
+      c.fillRect(fx, fy, fw, fh);
+
+      // Speedlines radiating from snap point
+      const cx = w / 2;
+      const cy = fy + fh * 0.66;
+      c.save();
+      c.translate(cx, cy);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2 + progress * 0.5;
+        c.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(214,40,40,0.18)';
+        c.beginPath();
+        c.moveTo(Math.cos(a) * 55, Math.sin(a) * 55);
+        c.lineTo(Math.cos(a - 0.04) * fw, Math.sin(a - 0.04) * fw);
+        c.lineTo(Math.cos(a + 0.04) * fw, Math.sin(a + 0.04) * fw);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+
+      // Asphalt close-up floor
+      c.fillStyle = '#8a96ac';
+      c.fillRect(fx, fy + fh * 0.66, fw, fh * 0.34);
+      c.strokeStyle = INK;
+      c.lineWidth = 3;
+      c.beginPath(); c.moveTo(fx, fy + fh * 0.66); c.lineTo(fx + fw, fy + fh * 0.66); c.stroke();
+
+      // Step timeline: 0..0.28 foot descends -> 0.28 SNAP! -> 0.28..1.0 broken halves & splinters fly
+      const stepT = Math.min(1, progress / 0.28);
+      const snapped = progress >= 0.27;
+      const snapAge = Math.max(0, (progress - 0.27) / 0.73);
+
+      // Dry Twig (whole -> snapped into 2 flying halves!)
+      c.save();
+      c.translate(cx, cy + 6);
+      c.lineCap = 'round';
+      if (!snapped) {
+        c.strokeStyle = INK; c.lineWidth = 17;
+        c.beginPath(); c.moveTo(-95, 2); c.quadraticCurveTo(0, -10, 95, 4); c.stroke();
+        c.strokeStyle = '#7f4f24'; c.lineWidth = 11;
+        c.beginPath(); c.moveTo(-95, 2); c.quadraticCurveTo(0, -10, 95, 4); c.stroke();
+      } else {
+        // Left snapped half
+        c.save();
+        c.translate(-14 - snapAge * 36, -snapAge * 26);
+        c.rotate(-0.48 - snapAge * 0.55);
+        c.strokeStyle = INK; c.lineWidth = 16;
+        c.beginPath(); c.moveTo(-80, 0); c.lineTo(0, 0); c.stroke();
+        c.strokeStyle = '#7f4f24'; c.lineWidth = 10;
+        c.beginPath(); c.moveTo(-80, 0); c.lineTo(0, 0); c.stroke();
+        c.restore();
+
+        // Right snapped half
+        c.save();
+        c.translate(14 + snapAge * 42, -snapAge * 30);
+        c.rotate(0.52 + snapAge * 0.6);
+        c.strokeStyle = INK; c.lineWidth = 16;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(82, 0); c.stroke();
+        c.strokeStyle = '#7f4f24'; c.lineWidth = 10;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(82, 0); c.stroke();
+        c.restore();
+
+        // Flying wood splinters + shockwave ring
+        for (let s = 0; s < 10; s++) {
+          const ang = -Math.PI + (s / 9) * Math.PI;
+          const dist = 22 + snapAge * (130 + (s % 3) * 35);
+          const sx = Math.cos(ang) * dist;
+          const sy = Math.sin(ang) * dist + snapAge * snapAge * 90;
+          c.save();
+          c.translate(sx, sy);
+          c.rotate(ang + snapAge * 8);
+          c.fillStyle = s % 2 === 0 ? '#b07d4f' : '#ffd166';
+          c.strokeStyle = INK;
+          c.lineWidth = 1.6;
+          c.fillRect(-7, -2.5, 14, 5);
+          c.strokeRect(-7, -2.5, 14, 5);
+          c.restore();
+        }
+
+        // Shockwave rings
+        c.strokeStyle = `rgba(255, 255, 255, ${Math.max(0, 1 - snapAge * 1.4)})`;
+        c.lineWidth = 6 * (1 - snapAge);
+        c.beginPath(); c.ellipse(0, 0, 28 + snapAge * 175, 12 + snapAge * 58, 0, 0, Math.PI * 2); c.stroke();
+      }
+      c.restore();
+
+      // Close-up Descending Sneaker (matching exact culprit's shoe color!)
+      const footY = cy - 115 * (1 - stepT * stepT) - (snapped ? 2 : 8);
+      const shoeCol = (culprit && culprit.shoeColor) || '#e63946';
+      c.save();
+      c.translate(cx - 10, footY);
+      // Lower calf & white sock
+      c.fillStyle = '#ffe1c6';
+      c.strokeStyle = INK;
+      c.lineWidth = 4;
+      c.fillRect(-24, -140, 44, 82);
+      c.strokeRect(-24, -140, 44, 82);
+      c.fillStyle = '#ffffff';
+      c.fillRect(-26, -66, 48, 42);
+      c.strokeRect(-26, -66, 48, 42);
+      // Giant Detailed Sneaker
+      c.fillStyle = shoeCol;
+      roundRectPath(c, -34, -30, 118, 42, 16);
+      c.fill(); c.stroke();
+      // White rubber sole
+      c.fillStyle = '#ffffff';
+      roundRectPath(c, -36, 4, 122, 14, 6);
+      c.fill(); c.stroke();
+      // Laces
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(14, -28); c.lineTo(32, -16);
+      c.moveTo(32, -26); c.lineTo(50, -14);
+      c.moveTo(50, -23); c.lineTo(66, -12);
+      c.stroke();
+      c.restore();
+
+      // Comic "RẮC!!" Sound Effect Text
+      if (snapped) {
+        const pop = Math.min(1, snapAge * 5);
+        c.save();
+        c.translate(cx + 95, fy + fh * 0.34);
+        c.rotate(-0.14);
+        c.scale(0.5 + pop * 0.58, 0.5 + pop * 0.58);
+        c.font = '900 62px Baloo 2, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.lineWidth = 11;
+        c.strokeStyle = INK;
+        c.strokeText('RẮC!!', 0, 0);
+        c.fillStyle = '#ffd166';
+        c.fillText('RẮC!!', 0, 0);
+        c.restore();
+      }
+
+      // Culprit Live Portrait Inset Badge (Bottom-left of zoom box)
+      if (culprit) {
+        const bx = fx + 16;
+        const by = fy + fh - 96;
+        c.fillStyle = 'rgba(255, 253, 245, 0.96)';
+        c.strokeStyle = INK;
+        c.lineWidth = 3.2;
+        roundRectPath(c, bx, by, 275, 80, 16);
+        c.fill(); c.stroke();
+
+        // Circular avatar portrait clip
+        c.save();
+        c.beginPath(); c.arc(bx + 42, by + 40, 30, 0, Math.PI * 2); c.clip();
+        c.fillStyle = '#ffe5ec';
+        c.fillRect(bx + 10, by + 8, 66, 66);
+        const portraitDummy = { ...culprit, x: bx + 42, y: by + 114, facing: 1, pose: 'panic', heightScale: 1.0 };
+        drawStudent(c, portraitDummy, game.time, 1.05, { hideName: true, hideSnack: true });
+        c.restore();
+        c.strokeStyle = INK;
+        c.lineWidth = 2.6;
+        c.beginPath(); c.arc(bx + 42, by + 40, 30, 0, Math.PI * 2); c.stroke();
+
+        c.fillStyle = '#d90429';
+        c.font = '900 16px Baloo 2, sans-serif';
+        c.textAlign = 'left';
+        c.fillText(`😱 ${culprit.name}`, bx + 82, by + 30);
+        c.fillStyle = INK;
+        c.font = '800 12.5px Nunito, sans-serif';
+        c.fillText(game.snapLine || 'Ối!! Lỡ đạp cành cây rồi!!', bx + 82, by + 53);
+      }
+
+      c.restore(); // end clip
+      c.restore(); // end comic card transform
+      c.restore();
+    }
+
+    /* =========================================================================
+       8. GAME STATE & CORE LOOP (5 PHASES: SNEAK -> SNAP -> CHASE -> SLOWMO -> BITE)
+    ========================================================================= */
+    const petals = Array.from({ length: 30 }, () => ({
+      x: Math.random() * cw,
+      y: Math.random() * ch,
+      vx: -18 - Math.random() * 20,
+      vy: 16 + Math.random() * 22,
+      r: 3 + Math.random() * 3.2,
+      rot: Math.random() * Math.PI
+    }));
+
+    const sunMotes = Array.from({ length: 24 }, () => ({
+      x: Math.random() * cw,
+      y: Math.random() * ch * 0.78,
+      vx: -8 - Math.random() * 12,
+      vy: -4 + Math.random() * 8,
+      r: 1.8 + Math.random() * 2.6,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const game = {
+      state: 'lobby', // lobby | sneak | snap | chase | slowmo | bite | result
+      paused: false,
+      time: 0,
+      phaseTime: 0,
+      chaseDuration: 8.5,
+      scrollX: 0,
+      shakeTime: 0,
+      biteFlash: 0,
+      snapPlayedSound: false,
+      slowMoBeats: 0,
+      students: [],
+      culprit: null,
+      decoy: null,
+      target: null,
+      decoyEscaped: false,
+      targetStumbled: false,
+      snapLine: '',
+      decoyEarlyLine: '',
+      decoyDangerLine: '',
+      decoyEscapeLine: '',
+      victimEarlyLine: '',
+      victimDangerLine: '',
+      victimBittenLine: '',
+      dog: { x: 180, y: 400, facing: 1, state: 'sleep' },
+      twig: { x: 0, y: 0, snapped: false },
+      particles: [],
+      comicPops: [],
+      slippers: [],
+      speechBubble: null
+    };
+
+    function parseRoster() {
+      const ta = document.getElementById('studentTextarea');
+      const lines = ta.value
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      return lines.slice(0, MAX_SLOTS);
+    }
+
+    function spawnDust(x, y, count = 3) {
+      for (let i = 0; i < count; i++) {
+        game.particles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: -50 - Math.random() * 60,
+          vy: -18 - Math.random() * 28,
+          r: 6 + Math.random() * 7,
+          life: 0.48 + Math.random() * 0.25,
+          maxLife: 0.72,
+          color: i % 2 === 0 ? 'rgba(255, 252, 244, 0.92)' : 'rgba(232, 222, 206, 0.85)',
+          outline: true
+        });
+      }
+    }
+
+    function spawnKickedLeaf(x, y) {
+      game.particles.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: -85 - Math.random() * 95,
+        vy: -55 - Math.random() * 65,
+        r: 4.5 + Math.random() * 2.5,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 12,
+        life: 0.7 + Math.random() * 0.4,
+        maxLife: 1.1,
+        color: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)],
+        isLeaf: true
+      });
+    }
+
+    function spawnComicPop(x, y, text, color = '#ffd166') {
+      if (game.comicPops.length >= 6) return;
+      game.comicPops.push({
+        x, y, text, color,
+        vy: -36 - Math.random() * 18,
+        rot: (Math.random() - 0.5) * 0.28,
+        life: 0.85,
+        maxLife: 0.85
+      });
+    }
+
+    function setStatus(text, cls = '') {
+      const el = document.getElementById('statusPill');
+      el.textContent = text;
+      el.className = 'status-pill ' + cls;
+      el.style.display = 'inline-flex';
+    }
+
+    function startRound() {
+      const names = parseRoster();
+      if (names.length < 1) {
+        showToast('⚠️ Hãy nhập ít nhất 1 bạn học sinh vào danh sách!');
+        return;
+      }
+
+      audio.init();
+      audio.playClick();
+
+      const noRepeat = document.getElementById('noRepeatChk').checked;
+      let eligible = names.filter(n => !noRepeat || !pickedHistory.has(n));
+      if (eligible.length === 0) {
+        pickedHistory.clear();
+        eligible = [...names];
+        showToast('🔄 Tất cả các bạn đã lên bảng! Tự động làm mới vòng mới.');
+      }
+
+      const targetName = eligible[Math.floor(Math.random() * eligible.length)];
+      const culpritName = names[Math.floor(Math.random() * names.length)];
+      // Pick a decoy student (different from target) for the dramatic near-miss escape twist!
+      const decoyCandidates = names.filter(n => n !== targetName);
+      const decoyName = decoyCandidates.length > 0
+        ? decoyCandidates[Math.floor(Math.random() * decoyCandidates.length)]
+        : null;
+
+      const speedVal = document.getElementById('speedSelect').value;
+      game.chaseDuration = speedVal === 'fast' ? 6.8 : speedVal === 'dramatic' ? 12.6 : 9.6;
+
+      const roadTop = ch * 0.68;
+      const roadBot = ch * 0.92;
+      const cols = Math.min(names.length, Math.max(4, Math.ceil(names.length / 3)));
+
+      // Culprit starts in the sneaking pack (from behind/back) and walks forward right onto the waiting twig!
+      const twigX = cw * 0.64;
+      const twigY = ch * 0.82;
+      let nonCulpritIdx = 0;
+
+      game.students = names.map((name, idx) => {
+        const isCulprit = name === culpritName;
+        const gender = guessGender(name);
+
+        let sneakStartX, sneakStartY, sneakEndX, sneakEndY, laneY;
+        if (isCulprit) {
+          // Leading culprit sneaks from back-left directly forward to step on the twig ahead
+          sneakStartX = cw * 0.28;
+          sneakStartY = ch * 0.665;
+          sneakEndX = twigX - 8;
+          sneakEndY = twigY - 2;
+          laneY = twigY;
+        } else {
+          const row = Math.floor(nonCulpritIdx / cols);
+          const col = nonCulpritIdx % cols;
+          const rowsTotal = Math.max(1, Math.ceil(Math.max(1, names.length - 1) / cols));
+          nonCulpritIdx++;
+
+          // Start further back near the sidewalk & left side, then tiptoe forward into the foreground road
+          const backY = ch * 0.635 + (row / Math.max(1, rowsTotal)) * (ch * 0.12) + (Math.random() - 0.5) * 8;
+          laneY = rowsTotal === 1
+            ? (roadTop + roadBot) * 0.52
+            : roadTop + (row / Math.max(1, rowsTotal - 1)) * (roadBot - roadTop);
+
+          const spreadX = Math.min(46, (cw * 0.30) / Math.max(1, cols));
+          sneakStartX = cw * 0.03 + col * spreadX + (row % 2) * 16;
+          sneakStartY = backY;
+          sneakEndX = Math.min(twigX - 42, sneakStartX + cw * 0.30 + (Math.random() - 0.5) * 18);
+          sneakEndY = Math.min(roadBot, laneY + (Math.random() - 0.5) * 10);
+        }
+
+        return {
+          name,
+          gender,
+          x: sneakStartX,
+          y: sneakStartY,
+          baseY: laneY,
+          sneakStartX,
+          sneakStartY,
+          sneakEndX,
+          sneakEndY,
+          depthScale: 0.86,
+          facing: 1,
+          pose: 'sneak',
+          isTarget: name === targetName,
+          isDecoy: decoyName !== null && name === decoyName,
+          isCulprit,
+          boostTimer: 0,
+          stumbleTimer: 0,
+          phase: Math.random() * Math.PI * 2,
+          heightScale: gender === 'female' ? 0.92 + Math.random() * 0.08 : 0.96 + Math.random() * 0.1,
+          hairStyle: Math.floor(Math.random() * 3),
+          hairColor: HAIR_COLORS[idx % HAIR_COLORS.length],
+          backpackColor: BACKPACK_COLORS[idx % BACKPACK_COLORS.length],
+          shoeColor: SHOE_COLORS[idx % SHOE_COLORS.length],
+          glasses: Math.random() < 0.34,
+          snackType: Math.random() < 0.38 ? 'banhmi' : 'milktea',
+          speedJitter: 0.92 + Math.random() * 0.16
+        };
+      });
+
+      game.target = game.students.find(s => s.isTarget);
+      game.decoy = game.students.find(s => s.isDecoy) || null;
+      game.culprit = game.students.find(s => s.isCulprit);
+
+      // Position sleeping Chú Mực bottom-left foreground & waiting dry twig clearly ahead on the road!
+      game.dog = { x: cw * 0.19, y: ch * 0.89, facing: 1, state: 'sleep' };
+      game.twig = { x: twigX, y: twigY, snapped: false };
+
+      game.particles = [];
+      game.comicPops = [];
+      game.slippers = [];
+      game.scrollX = 0;
+      game.shakeTime = 0;
+      game.biteFlash = 0;
+      game.snapPlayedSound = false;
+      game.decoyEscaped = false;
+      game.targetStumbled = false;
+      game.slowMoBeats = 0;
+      game.paused = false;
+      game.phaseTime = 0;
+      game.state = 'sneak';
+
+      game.snapLine = SNAP_LINES[Math.floor(Math.random() * SNAP_LINES.length)];
+      game.decoyEarlyLine = EARLY_VICTIM_LINES[Math.floor(Math.random() * EARLY_VICTIM_LINES.length)];
+      game.decoyDangerLine = DANGER_VICTIM_LINES[Math.floor(Math.random() * DANGER_VICTIM_LINES.length)];
+      game.decoyEscapeLine = DECOY_ESCAPE_LINES[Math.floor(Math.random() * DECOY_ESCAPE_LINES.length)];
+      game.victimEarlyLine = SWAP_STUMBLE_LINES[Math.floor(Math.random() * SWAP_STUMBLE_LINES.length)];
+      game.victimDangerLine = DANGER_VICTIM_LINES[Math.floor(Math.random() * DANGER_VICTIM_LINES.length)];
+      game.victimBittenLine = BITTEN_VICTIM_LINES[Math.floor(Math.random() * BITTEN_VICTIM_LINES.length)];
+
+      // UI transitions
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('resultModal').classList.remove('open');
+      document.getElementById('pauseBtn').style.display = 'inline-flex';
+      document.getElementById('pauseBtn').textContent = '⏸️ Tạm dừng';
+      document.getElementById('stopBtn').style.display = 'inline-flex';
+      setStatus('🤫 SUỴT... RÓN RÉN ĐI QUA CHÚ MỰC!', 'sneak');
+
+      audio.setMusicMode('sneak');
+    }
+
+    function returnToLobby() {
+      game.state = 'lobby';
+      game.paused = false;
+      game.dog = { x: cw * 0.2, y: ch * 0.86, facing: 1, state: 'sleep' };
+      document.getElementById('lobbyOverlay').classList.remove('hidden');
+      document.getElementById('resultModal').classList.remove('open');
+      document.getElementById('statusPill').style.display = 'none';
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('stopBtn').style.display = 'none';
+      updateRosterUI();
+      audio.setMusicMode('lobby');
+    }
+
+    function updateGame(dt) {
+      const timeScale = game.state === 'slowmo' ? 0.22 : 1.0;
+      const animDt = dt * timeScale;
+      game.time += animDt;
+
+      // Ambient petals & golden dust motes
+      petals.forEach(p => {
+        p.x += (p.vx - ((game.state === 'chase' || game.state === 'slowmo') ? 240 : 0)) * animDt;
+        p.y += p.vy * animDt;
+        p.rot += animDt * 1.8;
+        if (p.y > ch + 10 || p.x < -20) {
+          p.x = Math.random() * cw + 60;
+          p.y = -10;
+        }
+      });
+
+      sunMotes.forEach(m => {
+        m.x += m.vx * animDt;
+        m.y += (m.vy + Math.sin(game.time * 1.6 + m.phase) * 5) * animDt;
+        if (m.x < -10) m.x = cw + 10;
+        if (m.y < -10) m.y = ch * 0.78;
+        if (m.y > ch * 0.82) m.y = 10;
+      });
+
+      if (game.shakeTime > 0) game.shakeTime = Math.max(0, game.shakeTime - dt);
+      if (game.biteFlash > 0) game.biteFlash = Math.max(0, game.biteFlash - dt * 2.5);
+
+      // Update dust particles, comic pops & flying slippers
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const p = game.particles[i];
+        p.x += p.vx * animDt;
+        p.y += p.vy * animDt;
+        if (p.isLeaf) {
+          p.vy += 120 * animDt;
+          p.rot += p.vr * animDt;
+        } else {
+          p.r += 9 * animDt;
+        }
+        p.life -= animDt;
+        if (p.life <= 0) game.particles.splice(i, 1);
+      }
+
+      for (let i = game.comicPops.length - 1; i >= 0; i--) {
+        const cp = game.comicPops[i];
+        cp.y += cp.vy * animDt;
+        cp.life -= animDt;
+        if (cp.life <= 0) game.comicPops.splice(i, 1);
+      }
+
+      for (let i = game.slippers.length - 1; i >= 0; i--) {
+        const sl = game.slippers[i];
+        sl.x += sl.vx * animDt;
+        sl.y += sl.vy * animDt;
+        sl.vy += 420 * animDt;
+        sl.rot += sl.vr * animDt;
+        if (sl.y > ch + 30) game.slippers.splice(i, 1);
+      }
+
+      if (game.state === 'lobby') {
+        game.dog.x = cw * 0.2;
+        game.dog.y = ch * 0.86;
+        game.dog.state = 'sleep';
+        return;
+      }
+
+      game.phaseTime += dt;
+
+      // PHASE 1: SNEAK FROM BACK TO FRONT TOWARD THE WAITING TWIG AHEAD (~3.2s)
+      if (game.state === 'sneak') {
+        const SNEAK_DUR = 3.2;
+        const t = Math.min(1, game.phaseTime / SNEAK_DUR);
+        // Smooth tiptoe progression from back (sau) toward front (trước)
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const moveT = t * 0.65 + ease * 0.35;
+
+        game.students.forEach(s => {
+          const prog = s.isCulprit ? moveT : Math.min(1, moveT * s.speedJitter);
+          s.x = s.sneakStartX + (s.sneakEndX - s.sneakStartX) * prog;
+          s.y = s.sneakStartY + (s.sneakEndY - s.sneakStartY) * prog;
+          s.depthScale = 0.86 + 0.14 * prog;
+          s.facing = 1;
+          s.pose = 'sneak';
+        });
+
+        if (t >= 1) {
+          game.students.forEach(s => { s.depthScale = 1.0; });
+          game.state = 'snap';
+          game.phaseTime = 0;
+          game.snapPlayedSound = false;
+          game.twig.snapped = true;
+          audio.stopMusic();
+          setStatus(`💥 RẮC!! ${game.culprit.name.toUpperCase()} ĐẠP TRÚNG CÀNH CÂY!!`, '');
+        }
+      }
+
+      // PHASE 2: CLOSE-UP ZOOM ON TWIG SNAP (~2.25s)
+      else if (game.state === 'snap') {
+        if (!game.snapPlayedSound && game.phaseTime >= 0.56) {
+          game.snapPlayedSound = true;
+          audio.playTwigSnap();
+          game.shakeTime = 0.35;
+        }
+
+        if (game.phaseTime >= 1.65 && game.dog.state === 'sleep') {
+          game.dog.state = 'wake';
+          audio.playDogBark(0, 1.0);
+          audio.playDogBark(0.18, 1.15);
+          audio.playDogBark(0.36, 0.95);
+          spawnComicPop(game.dog.x + 28, game.dog.y - 72, 'GÂU GÂU!!', '#ff595e');
+          game.students.forEach(s => { s.pose = 'panic'; });
+        }
+
+        if (game.phaseTime >= 2.25) {
+          // Begin full frantic chase! (Start dog neutrally so target is never spoiled early)
+          game.state = 'chase';
+          game.phaseTime = 0;
+          game.dog.state = 'chase';
+          game.dog.facing = 1;
+          game.dog.x = cw * 0.14;
+          game.dog.y = game.decoy ? game.decoy.baseY : ch * 0.80;
+          setStatus('🏃 CHẠY MAU!! CHÚ MỰC ĐANG RƯỢT!!', '');
+          audio.setMusicMode('chase');
+        }
+      }
+
+      // PHASE 3: FRANTIC CHASE (WITH DRAMATIC FAKE-OUT ESCAPE & POSITION SWAP!)
+      else if (game.state === 'chase') {
+        const progress = Math.min(1, game.phaseTime / game.chaseDuration);
+        const scrollSpeed = 340 + progress * 170;
+        game.scrollX += scrollSpeed * dt;
+
+        const hasDecoy = Boolean(game.decoy);
+        const TWIST_AT = 0.56;
+
+        // Tick down temporary turbo boost & stumble timers
+        game.students.forEach(s => {
+          if (s.boostTimer > 0) s.boostTimer = Math.max(0, s.boostTimer - dt);
+          if (s.stumbleTimer > 0) s.stumbleTimer = Math.max(0, s.stumbleTimer - dt);
+        });
+
+        // Trigger the dramatic twist: decoy narrowly escapes with a turbo burst!
+        if (hasDecoy && progress >= TWIST_AT && !game.decoyEscaped) {
+          game.decoyEscaped = true;
+          game.decoy.boostTimer = 1.45;
+          audio.playTurboEscape();
+          spawnDust(game.decoy.x - 12, game.decoy.y, 7);
+          spawnComicPop(game.decoy.x + 8, game.decoy.y - 98, 'HÚ HỒN!!', '#06d6a0');
+          setStatus('💨 HÚ HỒN!! VƯỢT LÊN ĐƯỢC RỒI — AI SẼ BỊ ĐUỔI KỊP ĐÂY?!', '');
+        }
+
+        // Right after decoy escapes, real target stumbles and falls behind to take their place!
+        if (hasDecoy && progress >= TWIST_AT + 0.05 && !game.targetStumbled) {
+          game.targetStumbled = true;
+          game.target.stumbleTimer = 0.55;
+          audio.playStumble();
+          spawnDust(game.target.x, game.target.y, 5);
+          spawnComicPop(game.target.x, game.target.y - 96, 'ỐI!!', '#ffd166');
+          game.slippers.push({
+            x: game.target.x, y: game.target.y - 4,
+            vx: -165, vy: -185,
+            rot: 0, vr: -14,
+            color: game.target.shoeColor
+          });
+          setStatus('😱 CÓ NGƯỜI HỤT CHÂN TỤT LẠI RỒI!!', '');
+        }
+
+        // Determine who Chú Mực is currently locking onto (Decoy first, then Target after the swap!)
+        const activeChased = (hasDecoy && progress < TWIST_AT) ? game.decoy : game.target;
+
+        // Dog surges forward during decoy danger, dips slightly when decoy bursts away, then closes in on real target
+        let dogTargetX;
+        if (hasDecoy) {
+          if (progress < TWIST_AT) {
+            const p1 = progress / TWIST_AT;
+            dogTargetX = cw * (0.14 + p1 * 0.23);
+          } else {
+            const p2 = (progress - TWIST_AT) / (1 - TWIST_AT);
+            dogTargetX = cw * (0.33 + p2 * 0.08);
+          }
+        } else {
+          dogTargetX = cw * (0.14 + progress * 0.25);
+        }
+
+        game.dog.x += (dogTargetX - game.dog.x) * Math.min(1, dt * 4.2);
+        game.dog.y += (activeChased.y - game.dog.y) * Math.min(1, dt * 3.8);
+        game.dog.facing = 1;
+
+        if (Math.random() < 0.26) spawnDust(game.dog.x - 24, game.dog.y, 1);
+        if (Math.random() < 0.16) spawnKickedLeaf(game.dog.x - 18, game.dog.y + 2);
+
+        // Students sprint frantically with believable pack movement and mid-chase swap
+        game.students.forEach((s, idx) => {
+          s.pose = 'panic';
+          s.facing = 1;
+          s.depthScale = 1.0;
+
+          if (hasDecoy && s.isDecoy) {
+            if (progress < TWIST_AT) {
+              // Decoy visibly slows down and almost gets chomped!
+              const lagT = Math.max(0, (progress - 0.14) / (TWIST_AT - 0.14));
+              const desiredX = cw * (0.64 - lagT * 0.19);
+              const closeDist = Math.max(game.dog.x + 76, desiredX);
+              s.x += (closeDist - s.x) * Math.min(1, dt * 4.4);
+              s.y = s.baseY + Math.sin(game.time * 5.5 + s.phase) * 14;
+            } else {
+              // Lucky turbo burst! Rockets safely past the main pack!
+              const boostT = Math.min(1, (progress - TWIST_AT) / 0.28);
+              const safeAheadX = cw * (0.76 + boostT * 0.14) + Math.sin(game.time * 5 + s.phase) * 14;
+              s.x += (safeAheadX - s.x) * Math.min(1, dt * 6.2);
+              s.y = s.baseY + Math.sin(game.time * 6 + s.phase) * 14;
+              if (Math.random() < 0.32) spawnDust(s.x - 14, s.y, 1);
+            }
+          } else if (s.isTarget) {
+            if (hasDecoy && progress < TWIST_AT + 0.03) {
+              // Blend naturally inside the safe running pack before the swap (zero spoilers!)
+              const packX = cw * (0.60 + (idx % 5) * 0.055 + progress * 0.08) + Math.sin(game.time * 4.5 + s.phase) * 22;
+              s.x += (packX - s.x) * Math.min(1, dt * 3.0);
+              s.y = s.baseY + Math.sin(game.time * 5.8 + s.phase) * 16;
+            } else {
+              // Now takes over in last place & gets caught by Chú Mực!
+              const fallT = hasDecoy
+                ? Math.min(1, (progress - TWIST_AT) / (1 - TWIST_AT))
+                : Math.max(0, (progress - 0.28) / 0.72);
+              const desiredX = cw * (0.63 - fallT * 0.16);
+              const closeDist = Math.max(game.dog.x + 86, desiredX);
+              s.x += (closeDist - s.x) * Math.min(1, dt * 4.2);
+              s.y = s.baseY + Math.sin(game.time * 5 + s.phase) * 14;
+            }
+          } else {
+            // Safe students surge ahead to the right
+            const safeX = cw * (0.60 + (idx % 6) * 0.064 + progress * 0.15) + Math.sin(game.time * 4.5 + s.phase) * 24;
+            s.x += (safeX - s.x) * Math.min(1, dt * 2.6);
+            s.y = s.baseY + Math.sin(game.time * 6 + s.phase) * 18;
+          }
+          if (Math.random() < 0.04) spawnDust(s.x - 10, s.y, 1);
+          if (Math.random() < 0.03) spawnKickedLeaf(s.x - 6, s.y + 2);
+        });
+
+        // Occasional frantic comic barks, squeaks & dropped shoes during chase
+        if (Math.random() < 0.012) {
+          audio.playDogBark(0, 0.95 + Math.random() * 0.25);
+          spawnComicPop(game.dog.x + 28, game.dog.y - 68, Math.random() < 0.5 ? 'GÂU!!' : 'GRRR!!', '#ff595e');
+        }
+        if (Math.random() < 0.008) {
+          audio.playPanicSqueak();
+          const randS = game.students[Math.floor(Math.random() * game.students.length)];
+          if (randS) {
+            game.slippers.push({
+              x: randS.x, y: randS.y - 4,
+              vx: -140 - Math.random() * 60, vy: -160 - Math.random() * 60,
+              rot: 0, vr: -12,
+              color: randS.shoeColor
+            });
+          }
+        }
+
+        // Transition into 2-second Slow Motion right before the bite
+        if (progress >= 1) {
+          game.state = 'slowmo';
+          game.phaseTime = 0;
+          game.slowMoBeats = 0;
+          audio.stopMusic();
+          audio.playSlowMoStart();
+          setStatus('⏱️ SLOW MOTION • SẮP CẠP RỒI!!', 'slowmo');
+        }
+      }
+
+      // PHASE 4: 2.0-SECOND DRAMATIC SLOW MOTION RIGHT BEFORE BITE
+      else if (game.state === 'slowmo') {
+        const SLOW_DUR = 2.0;
+        const p = Math.min(1, game.phaseTime / SLOW_DUR);
+        game.scrollX += 420 * animDt;
+
+        // 3 dramatic heartbeats during the 2-second slow motion
+        if (game.slowMoBeats === 0 && p >= 0.16) { audio.playHeartbeat(); game.slowMoBeats = 1; }
+        if (game.slowMoBeats === 1 && p >= 0.5) { audio.playHeartbeat(); game.slowMoBeats = 2; }
+        if (game.slowMoBeats === 2 && p >= 0.82) { audio.playHeartbeat(); game.slowMoBeats = 3; }
+
+        // Safe students keep fleeing off to the right
+        game.students.forEach(s => {
+          if (!s.isTarget) {
+            s.x += 220 * animDt;
+          }
+        });
+
+        // Dog lunges in slow-mo straight onto target's pants hem
+        const biteOffset = 68 - p * 26;
+        game.dog.x += ((game.target.x - biteOffset) - game.dog.x) * Math.min(1, dt * 5);
+        game.dog.y += (game.target.y - game.dog.y) * Math.min(1, dt * 6);
+        if (Math.random() < 0.15) spawnDust(game.dog.x - 20, game.dog.y, 1);
+
+        if (p >= 1) {
+          // CHOMP!!
+          game.state = 'bite';
+          game.phaseTime = 0;
+          game.dog.state = 'bite';
+          game.target.pose = 'bitten';
+          game.dog.x = game.target.x - 42;
+          game.dog.y = game.target.y + 1;
+          game.shakeTime = 0.45;
+          game.biteFlash = 1.0;
+          audio.playChomp();
+          spawnComicPop(game.dog.x + 28, game.dog.y - 54, 'CẠP!!', '#ff595e');
+          setStatus(`🦷 CẠP TRÚNG RỒI!! ${game.target.name.toUpperCase()} BỊ GIỮ LẠI!!`, '');
+
+          // Record into persistent leaderboard
+          leaderboard[game.target.name] = (leaderboard[game.target.name] || 0) + 1;
+          saveLeaderboard(leaderboard);
+          pickedHistory.add(game.target.name);
+        }
+      }
+
+      // PHASE 5: CAUGHT & TUGGING PANTS (~1.75s before Result Modal)
+      else if (game.state === 'bite') {
+        const tug = Math.sin(game.time * 28) * 5;
+        game.dog.x = game.target.x - 42 + tug * 0.5;
+        game.dog.y = game.target.y + 1;
+        game.students.forEach(s => {
+          if (!s.isTarget) s.x += 260 * dt;
+        });
+
+        if (game.phaseTime >= 1.75) {
+          game.state = 'result';
+          openResultModal();
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. MAIN RENDER PIPELINE (WITH CAMERA ZOOM, SPOTLIGHT & VICTIM CHAT BUBBLE)
+    ========================================================================= */
+    function renderGame() {
+      ctx.save();
+
+      // Dynamic Camera Zoom & Focus during Slow Motion and Bite
+      let camZoom = 1.0;
+      let camFocusX = cw / 2;
+      let camFocusY = ch / 2;
+
+      if (game.state === 'slowmo' && game.target) {
+        const p = Math.min(1, game.phaseTime / 2.0);
+        camZoom = 1.0 + Math.sin(p * Math.PI * 0.5) * 0.48;
+        camFocusX = (game.dog.x + game.target.x) * 0.5;
+        camFocusY = game.target.y - 36;
+      } else if ((game.state === 'bite' || game.state === 'result') && game.target) {
+        camZoom = 1.38;
+        camFocusX = (game.dog.x + game.target.x) * 0.5;
+        camFocusY = game.target.y - 36;
+      }
+
+      // Screen shake
+      const shakeAmt = game.shakeTime > 0 ? game.shakeTime * 18 : 0;
+      const sx = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+      const sy = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+
+      ctx.translate(cw / 2 + sx, ch / 2 + sy);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-camFocusX, -camFocusY);
+
+      // 1. Parallax Studio Anime Background
+      drawBackground(ctx, cw, ch, game.scrollX, game.time, petals, sunMotes);
+
+      // 2. Waiting Dry Twig lying clearly ahead on the road during sneak/snap
+      if (game.state === 'sneak' || game.state === 'snap') {
+        ctx.save();
+        ctx.translate(game.twig.x, game.twig.y);
+
+        // Subtle pulsing warning halo so players notice the twig waiting in front!
+        if (game.state === 'sneak') {
+          const pulse = 0.5 + 0.5 * Math.sin(game.time * 7);
+          ctx.strokeStyle = `rgba(255, 209, 102, ${0.35 + pulse * 0.45})`;
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 28 + pulse * 5, 10 + pulse * 2.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Ground shadow beneath dry twig
+        ctx.fillStyle = 'rgba(20, 18, 26, 0.24)';
+        ctx.beginPath(); ctx.ellipse(1, 5, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Branched dry twig silhouette
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = INK; ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(-24, 3); ctx.quadraticCurveTo(-2, -3, 24, 1);
+        ctx.moveTo(-4, 0); ctx.lineTo(8, -9);
+        ctx.moveTo(6, 0); ctx.lineTo(15, 7);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 4.4;
+        ctx.beginPath();
+        ctx.moveTo(-24, 3); ctx.quadraticCurveTo(-2, -3, 24, 1);
+        ctx.moveTo(-4, 0); ctx.lineTo(8, -9);
+        ctx.moveTo(6, 0); ctx.lineTo(15, 7);
+        ctx.stroke();
+
+        // Highlight & tiny dry leaves on the twig
+        ctx.strokeStyle = '#c68b59'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-18, 1); ctx.quadraticCurveTo(-2, -3, 18, 0); ctx.stroke();
+        drawFallenLeaf(ctx, 11, -9, 5, -0.4, '#d97706', false);
+        drawFallenLeaf(ctx, -16, 4, 4.5, 0.5, '#b45309', false);
+        ctx.restore();
+      }
+
+      // 3. Flying dropped shoes / slippers
+      game.slippers.forEach(sl => {
+        ctx.save();
+        ctx.translate(sl.x, sl.y);
+        ctx.rotate(sl.rot);
+        ctx.fillStyle = sl.color || '#3a86ff';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.8;
+        roundRectPath(ctx, -7, -3.5, 14, 7, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-6, 1.5, 12, 2);
+        ctx.restore();
+      });
+
+      // 4. Stylized Anime Dust Clouds & Kicked-Up Road Leaves
+      game.particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, (p.life / p.maxLife) * 0.92);
+        if (p.isLeaf) {
+          drawFallenLeaf(ctx, p.x, p.y, p.r, p.rot || 0, p.color, false);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.arc(p.x - p.r * 0.55, p.y + p.r * 0.15, p.r * 0.68, 0, Math.PI * 2);
+          ctx.arc(p.x + p.r * 0.52, p.y + p.r * 0.2, p.r * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+          if (p.outline) {
+            ctx.strokeStyle = 'rgba(36, 25, 21, 0.24)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      });
+
+      // 5. Depth-Sorted Entities (Students + Chú Mực)
+      const charScale = Math.max(0.76, Math.min(1.12, cw / 1180));
+      const entities = [];
+      if (game.state !== 'lobby') {
+        game.students.forEach(s => entities.push({ type: 'student', y: s.y, data: s }));
+      }
+      entities.push({ type: 'dog', y: game.dog.y + 1, data: game.dog });
+      entities.sort((a, b) => a.y - b.y);
+
+      entities.forEach(ent => {
+        if (ent.type === 'student') {
+          drawStudent(ctx, ent.data, game.time, charScale);
+        } else {
+          drawDog(ctx, ent.data, game.time, charScale);
+        }
+      });
+
+      // 6. Contextual Speech Bubbles & Dynamic Panic/Escape Chat Bubbles (Zero Spoilers!)
+      if (game.state === 'sneak' && game.students.length > 0) {
+        const leader = game.culprit || game.students[0];
+        drawSpeechBubble(ctx, leader.x, leader.y - 110 * charScale * (leader.depthScale || 1), 'Suỵt... nhẹ thôi!', 'normal');
+      } else if ((game.state === 'chase' || game.state === 'slowmo' || game.state === 'bite') && game.target) {
+        const prog = game.state === 'chase' ? Math.min(1, game.phaseTime / game.chaseDuration) : 1;
+        const TWIST_AT = 0.56;
+
+        if (game.state === 'bite') {
+          drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimBittenLine, 'danger', 4.5);
+        } else if (game.state === 'slowmo') {
+          drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimDangerLine, 'danger', 4.8);
+        } else if (game.decoy) {
+          // Phase 1: Decoy is lagging behind and panicking
+          if (prog >= 0.22 && prog < 0.40) {
+            drawSpeechBubble(ctx, game.decoy.x, game.decoy.y - 114 * charScale, game.decoyEarlyLine, 'warn', 1.6);
+          } else if (prog >= 0.40 && prog < TWIST_AT) {
+            drawSpeechBubble(ctx, game.decoy.x, game.decoy.y - 114 * charScale, game.decoyDangerLine, 'danger', 3.4);
+          } else if (prog >= TWIST_AT && prog < TWIST_AT + 0.18) {
+            // Decoy celebrates lucky turbo escape!
+            drawSpeechBubble(ctx, game.decoy.x, game.decoy.y - 114 * charScale, game.decoyEscapeLine, 'relief', 0.8);
+          }
+
+          // Phase 2: Real target stumbles and replaces decoy in last place
+          if (prog >= TWIST_AT + 0.06 && prog < 0.80) {
+            drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimEarlyLine, 'warn', 1.8);
+          } else if (prog >= 0.80) {
+            drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimDangerLine, 'danger', 3.4);
+          }
+        } else {
+          // Fallback when roster only has 1 student
+          if (prog > 0.62) {
+            drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimDangerLine, 'danger', 3.2);
+          } else if (prog > 0.25) {
+            drawSpeechBubble(ctx, game.target.x, game.target.y - 114 * charScale, game.victimEarlyLine, 'warn', 1.5);
+          }
+        }
+      }
+
+      // 7. Floating Comic Onomatopoeia Popups ("GÂU!!", "VÙ!!", "CẠP!!")
+      game.comicPops.forEach(cp => {
+        const ratio = cp.life / cp.maxLife;
+        const popScale = ratio > 0.82 ? 0.6 + ((1 - ratio) / 0.18) * 0.55 : 1.0;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ratio * 2.2);
+        ctx.translate(cp.x, cp.y);
+        ctx.rotate(cp.rot);
+        ctx.scale(popScale, popScale);
+        ctx.font = '900 22px Baloo 2, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = INK;
+        ctx.strokeText(cp.text, 0, 0);
+        ctx.fillStyle = cp.color;
+        ctx.fillText(cp.text, 0, 0);
+        ctx.restore();
+      });
+
+      // 8. Foreground Ceramic Potted Plants
+      drawForegroundPots(ctx, cw, ch, game.scrollX, game.time);
+
+      ctx.restore(); // End world camera transform
+
+      // 9. Screen-Space Overlays (Golden Hour Wash, Chase Speed Lines, Slow-Mo Cinema Bars, Spotlight, Twig Zoom)
+      const warmWash = ctx.createLinearGradient(cw, 0, 0, ch);
+      warmWash.addColorStop(0, 'rgba(255, 224, 130, 0.11)');
+      warmWash.addColorStop(0.55, 'rgba(255, 224, 130, 0)');
+      warmWash.addColorStop(1, 'rgba(22, 34, 58, 0.08)');
+      ctx.fillStyle = warmWash;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Anime edge speedlines + red pulse during chase
+      if (game.state === 'chase') {
+        const prog = Math.min(1, game.phaseTime / game.chaseDuration);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 10; i++) {
+          const ly = ((i * 97 + game.time * 420) % ch);
+          ctx.beginPath();
+          ctx.moveTo(0, ly); ctx.lineTo(38 + (i % 3) * 18, ly);
+          ctx.moveTo(cw, ly); ctx.lineTo(cw - 38 - (i % 3) * 18, ly);
+          ctx.stroke();
+        }
+        if (prog > 0.65) {
+          const pulse = (Math.sin(game.time * 12) * 0.5 + 0.5) * 0.28;
+          const vig = ctx.createRadialGradient(cw / 2, ch / 2, cw * 0.32, cw / 2, ch / 2, cw * 0.72);
+          vig.addColorStop(0, 'rgba(230,57,70,0)');
+          vig.addColorStop(1, `rgba(230,57,70,${pulse})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, cw, ch);
+        }
+      }
+
+      // 2-Second Slow-Motion Cinema Letterbox Bars, Focus Rays & Progress Bar
+      if (game.state === 'slowmo') {
+        const p = Math.min(1, game.phaseTime / 2.0);
+        const barH = Math.min(64, ch * 0.095) * Math.min(1, p * 4);
+
+        // Anime focus rays around edges
+        ctx.save();
+        ctx.translate(cw / 2, ch / 2);
+        for (let i = 0; i < 32; i++) {
+          const a = (i / 32) * Math.PI * 2 + game.time * 0.4;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(247, 37, 133, 0.14)';
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * Math.min(cw, ch) * 0.34, Math.sin(a) * Math.min(cw, ch) * 0.34);
+          ctx.lineTo(Math.cos(a - 0.03) * cw, Math.sin(a - 0.03) * cw);
+          ctx.lineTo(Math.cos(a + 0.03) * cw, Math.sin(a + 0.03) * cw);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Cinema black bars top & bottom
+        ctx.fillStyle = 'rgba(15, 10, 22, 0.88)';
+        ctx.fillRect(0, 0, cw, barH);
+        ctx.fillRect(0, ch - barH, cw, barH);
+
+        // Bottom slow-motion countdown progress bar
+        const pbW = Math.min(320, cw * 0.65);
+        const pbX = (cw - pbW) / 2;
+        const pbY = ch - barH / 2 - 6;
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        roundRectPath(ctx, pbX, pbY, pbW, 12, 6);
+        ctx.fill();
+        const pbGrad = ctx.createLinearGradient(pbX, 0, pbX + pbW, 0);
+        pbGrad.addColorStop(0, '#ffd166');
+        pbGrad.addColorStop(1, '#f72585');
+        ctx.fillStyle = pbGrad;
+        roundRectPath(ctx, pbX, pbY, pbW * p, 12, 6);
+        ctx.fill();
+      }
+
+      // Spotlight during bite moment
+      if (game.state === 'bite') {
+        const spot = ctx.createRadialGradient(cw / 2, ch / 2, 110, cw / 2, ch / 2, Math.max(cw, ch) * 0.65);
+        spot.addColorStop(0, 'rgba(0,0,0,0)');
+        spot.addColorStop(1, 'rgba(12, 16, 28, 0.52)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      // White impact flash right on chomp
+      if (game.biteFlash > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${game.biteFlash * 0.82})`;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      // Close-up Twig Snap Zoom Cutscene Overlay
+      if (game.state === 'snap') {
+        drawTwigSnapZoom(ctx, cw, ch, Math.min(1, game.phaseTime / 2.25), game.culprit);
+      }
+    }
+
+    /* =========================================================================
+       10. RESULT MODAL LIVE MINI-CANVAS ("MAY MẮN LẦN SAU")
+    ========================================================================= */
+    let resultAnimId = null;
+
+    function openResultModal() {
+      const target = game.target;
+      if (!target) return;
+      const count = leaderboard[target.name] || 1;
+      document.getElementById('victimNameText').textContent = target.name;
+      document.getElementById('victimMetaText').textContent = `Đã bị chú Mực cạp tổng cộng ${count} lần 🦴`;
+      document.getElementById('resultModal').classList.add('open');
+
+      const rect = resultCanvas.getBoundingClientRect();
+      resultCanvas.width = Math.floor((rect.width || 460) * dpr);
+      resultCanvas.height = Math.floor((rect.height || 215) * dpr);
+      resCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (resultAnimId) cancelAnimationFrame(resultAnimId);
+      const startT = performance.now();
+
+      function renderResultMiniCanvas(now) {
+        if (!document.getElementById('resultModal').classList.contains('open')) return;
+        const t = (now - startT) / 1000;
+        const w = resultCanvas.width / dpr;
+        const h = resultCanvas.height / dpr;
+
+        // Sunny backdrop + comic sunburst
+        const bg = resCtx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#a2d2ff');
+        bg.addColorStop(0.75, '#fff3bf');
+        bg.addColorStop(1, '#ffd6a5');
+        resCtx.fillStyle = bg;
+        resCtx.fillRect(0, 0, w, h);
+
+        resCtx.save();
+        resCtx.translate(w / 2, h * 0.52);
+        resCtx.rotate(t * 0.25);
+        for (let i = 0; i < 16; i++) {
+          resCtx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.34)' : 'rgba(255,209,102,0.18)';
+          resCtx.beginPath();
+          resCtx.moveTo(0, 0);
+          resCtx.arc(0, 0, w, (i / 16) * Math.PI * 2, ((i + 0.5) / 16) * Math.PI * 2);
+          resCtx.closePath();
+          resCtx.fill();
+        }
+        resCtx.restore();
+
+        // Asphalt floor
+        resCtx.fillStyle = '#9aa5b1';
+        resCtx.fillRect(0, h - 46, w, 46);
+        resCtx.fillStyle = '#ced4da';
+        resCtx.fillRect(0, h - 48, w, 4);
+
+        // Animated comic confetti
+        const confCols = ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#ff9f1c'];
+        for (let c = 0; c < 18; c++) {
+          const cx = (c * 37 + Math.sin(t * 2.2 + c) * 18) % w;
+          const cy = ((t * (48 + (c % 4) * 14) + c * 29) % (h - 32));
+          resCtx.save();
+          resCtx.translate(cx, cy);
+          resCtx.rotate(t * 3 + c);
+          resCtx.fillStyle = confCols[c % confCols.length];
+          resCtx.fillRect(-4, -2.5, 8, 5);
+          resCtx.restore();
+        }
+
+        const tug = Math.sin(t * 26) * 5;
+        const dummyStudent = {
+          ...target,
+          x: w * 0.57 + tug * 0.6,
+          y: h - 26,
+          facing: 1,
+          pose: 'bitten',
+          heightScale: 1.05
+        };
+        const dummyDog = {
+          x: w * 0.57 - 48 + tug,
+          y: h - 25,
+          facing: 1,
+          state: 'bite'
+        };
+
+        drawStudent(resCtx, dummyStudent, t, 1.15, { hideName: true, hideSnack: true });
+        drawDog(resCtx, dummyDog, t, 1.12);
+        drawSpeechBubble(resCtx, dummyStudent.x + 8, dummyStudent.y - 122, game.victimBittenLine, 'danger', 2.5);
+
+        resultAnimId = requestAnimationFrame(renderResultMiniCanvas);
+      }
+
+      resultAnimId = requestAnimationFrame(renderResultMiniCanvas);
+    }
+
+    /* =========================================================================
+       11. UI BINDINGS, ROSTER MANAGEMENT, LEADERBOARD & MINI-GAMES
+    ========================================================================= */
+    const textarea = document.getElementById('studentTextarea');
+    const slotCounter = document.getElementById('slotCounter');
+    const rosterPreview = document.getElementById('rosterPreview');
+    const startCountLabel = document.getElementById('startCountLabel');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), 2600);
+    }
+
+    function updateRosterUI() {
+      const rawLines = textarea.value.split(/\r?\n/);
+      const nonEmpty = rawLines.map(s => s.trim()).filter(Boolean);
+      const count = Math.min(nonEmpty.length, MAX_SLOTS);
+
+      if (nonEmpty.length > MAX_SLOTS) {
+        textarea.value = nonEmpty.slice(0, MAX_SLOTS).join('\n');
+        showToast(`⚠️ Danh sách tối đa ${MAX_SLOTS} slot học sinh!`);
+      }
+
+      try { localStorage.setItem(STORAGE_LIST_KEY, textarea.value); } catch {}
+
+      slotCounter.textContent = `${count} / ${MAX_SLOTS} slot`;
+      slotCounter.classList.toggle('full', count >= MAX_SLOTS);
+      startCountLabel.textContent = `(${count} bạn)`;
+
+      rosterPreview.innerHTML = '';
+      if (count === 0) {
+        rosterPreview.innerHTML = '<span style="opacity:0.65; font-size:0.84rem; font-weight:700;">Chưa có bạn nào. Hãy nhập danh sách bên trái!</span>';
+        return;
+      }
+
+      nonEmpty.slice(0, MAX_SLOTS).forEach((name, i) => {
+        const chip = document.createElement('span');
+        const wasPicked = pickedHistory.has(name);
+        chip.className = 'student-chip' + (wasPicked ? ' picked' : '');
+        chip.innerHTML = `<span class="chip-idx">${i + 1}.</span> ${escapeHtml(name)}${wasPicked ? ' ⭐' : ''}`;
+        rosterPreview.appendChild(chip);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // Load saved list or default sample
+    try {
+      const savedList = localStorage.getItem(STORAGE_LIST_KEY);
+      textarea.value = savedList && savedList.trim() ? savedList : SAMPLE_STUDENTS.join('\n');
+    } catch {
+      textarea.value = SAMPLE_STUDENTS.join('\n');
+    }
+    textarea.addEventListener('input', updateRosterUI);
+    updateRosterUI();
+
+    // Shuffle button (Đảo vị trí)
+    document.getElementById('shuffleBtn').addEventListener('click', () => {
+      audio.playClick();
+      const list = parseRoster();
+      if (list.length < 2) return showToast('Cần ít nhất 2 bạn để đảo vị trí!');
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      textarea.value = list.join('\n');
+      updateRosterUI();
+      showToast('🔀 Đã đảo vị trí danh sách học sinh!');
+    });
+
+    // Sample roster button
+    document.getElementById('sampleBtn').addEventListener('click', () => {
+      audio.playClick();
+      textarea.value = SAMPLE_STUDENTS.join('\n');
+      updateRosterUI();
+      showToast('✨ Đã nạp lớp mẫu 20 học sinh!');
+    });
+
+    // Clear roster button
+    document.getElementById('clearListBtn').addEventListener('click', () => {
+      audio.playClick();
+      textarea.value = '';
+      pickedHistory.clear();
+      updateRosterUI();
+      showToast('🗑️ Đã xóa danh sách!');
+    });
+
+    // Reset picked marks
+    document.getElementById('resetPickedBtn').addEventListener('click', () => {
+      audio.playClick();
+      pickedHistory.clear();
+      updateRosterUI();
+      showToast('🔄 Đã làm mới lượt chọn cho tất cả học sinh!');
+    });
+
+    // Start game
+    document.getElementById('startGameBtn').addEventListener('click', startRound);
+
+    // Top bar controls
+    document.getElementById('musicBtn').addEventListener('click', function () {
+      audio.musicEnabled = !audio.musicEnabled;
+      this.classList.toggle('off', !audio.musicEnabled);
+      this.textContent = audio.musicEnabled ? '🎵' : '🔇';
+      if (audio.musicEnabled) {
+        audio.init();
+        const mode = game.state === 'lobby' ? 'lobby' : game.state === 'sneak' ? 'sneak' : game.state === 'chase' ? 'chase' : 'none';
+        audio.setMusicMode(mode);
+        showToast('🎵 Đã bật nhạc nền');
+      } else {
+        audio.stopMusic();
+        showToast('🔇 Đã tắt nhạc nền');
+      }
+    });
+
+    document.getElementById('sfxBtn').addEventListener('click', function () {
+      audio.sfxEnabled = !audio.sfxEnabled;
+      this.classList.toggle('off', !audio.sfxEnabled);
+      this.textContent = audio.sfxEnabled ? '🔊' : '🔕';
+      if (audio.sfxEnabled) audio.playClick();
+      showToast(audio.sfxEnabled ? '🔊 Đã bật hiệu ứng âm thanh' : '🔕 Đã tắt hiệu ứng âm thanh');
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      audio.playClick();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', function () {
+      audio.playClick();
+      game.paused = !game.paused;
+      this.textContent = game.paused ? '▶️ Tiếp tục' : '⏸️ Tạm dừng';
+      if (game.paused) audio.stopMusic();
+      else if (game.state === 'sneak' || game.state === 'chase') audio.setMusicMode(game.state);
+    });
+
+    document.getElementById('stopBtn').addEventListener('click', () => {
+      audio.playClick();
+      returnToLobby();
+    });
+
+    // Result Modal Buttons
+    document.getElementById('playAgainBtn').addEventListener('click', startRound);
+    document.getElementById('removeAndPlayBtn').addEventListener('click', () => {
+      if (game.target) {
+        const list = parseRoster().filter(n => n !== game.target.name);
+        textarea.value = list.join('\n');
+        updateRosterUI();
+        if (list.length === 0) {
+          showToast('🎉 Đã hết học sinh trong danh sách!');
+          returnToLobby();
+          return;
+        }
+      }
+      startRound();
+    });
+    document.getElementById('backLobbyBtn').addEventListener('click', () => {
+      audio.playClick();
+      returnToLobby();
+    });
+    document.getElementById('resRankBtn').addEventListener('click', () => {
+      audio.playClick();
+      renderLeaderboard();
+      document.getElementById('rankModal').classList.add('open');
+    });
+
+    // Leaderboard Modal
+    function renderLeaderboard() {
+      const box = document.getElementById('rankListContainer');
+      const entries = Object.entries(leaderboard).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        box.innerHTML = '<div style="text-align:center; padding:26px 10px; font-weight:800; color:#6c757d;">Chưa có bạn nào bị chú Mực cạp! Hãy bắt đầu chơi ngay 🐾</div>';
+        return;
+      }
+      box.innerHTML = entries.map(([name, cnt], idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const cls = idx === 0 ? 'top1' : idx === 1 ? 'top2' : idx === 2 ? 'top3' : '';
+        return `<div class="rank-item ${cls}">
+          <div class="rank-left"><span class="rank-medal">${medal}</span><span>${escapeHtml(name)}</span></div>
+          <span class="rank-count">${cnt} lần bị cạp</span>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('openRankBtn').addEventListener('click', () => {
+      audio.playClick();
+      renderLeaderboard();
+      document.getElementById('rankModal').classList.add('open');
+    });
+
+    document.getElementById('clearRankBtn').addEventListener('click', () => {
+      audio.playClick();
+      leaderboard = {};
+      saveLeaderboard(leaderboard);
+      renderLeaderboard();
+      showToast('🗑️ Đã đặt lại bảng xếp hạng!');
+    });
+
+    // Help Modal
+    document.getElementById('openHelpBtn').addEventListener('click', () => {
+      audio.playClick();
+      document.getElementById('helpModal').classList.add('open');
+    });
+
+    // Close Modal Buttons & Backdrop Click
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.playClick();
+        document.getElementById(btn.dataset.close).classList.remove('open');
+      });
+    });
+
+    /* =========================================================================
+       12. MINI-GAMES ("TRÒ CHƠI KHÁC": WHEEL, MYSTERY EGGS, DICE)
+    ========================================================================= */
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const wCtx = wheelCanvas.getContext('2d');
+    let wheelAngle = 0;
+    let wheelSpinning = false;
+
+    function drawWheel() {
+      const names = parseRoster();
+      const items = names.length > 0 ? names.slice(0, 16) : ['Hoàng Anh', 'Bảo Ngọc', 'Trung Kiên', 'Quỳnh Chi', 'Duy Khánh', 'Thùy Dương'];
+      const n = items.length;
+      const cx = 150, cy = 150, r = 132;
+      const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c'];
+
+      wCtx.clearRect(0, 0, 300, 300);
+      wCtx.save();
+      wCtx.translate(cx, cy);
+      wCtx.rotate(wheelAngle);
+
+      const slice = (Math.PI * 2) / n;
+      for (let i = 0; i < n; i++) {
+        wCtx.fillStyle = cols[i % cols.length];
+        wCtx.strokeStyle = INK;
+        wCtx.lineWidth = 2.5;
+        wCtx.beginPath();
+        wCtx.moveTo(0, 0);
+        wCtx.arc(0, 0, r, i * slice, (i + 1) * slice);
+        wCtx.closePath();
+        wCtx.fill(); wCtx.stroke();
+
+        wCtx.save();
+        wCtx.rotate(i * slice + slice / 2);
+        wCtx.fillStyle = '#ffffff';
+        wCtx.font = '800 12px Nunito, sans-serif';
+        wCtx.textAlign = 'right';
+        wCtx.textBaseline = 'middle';
+        const label = items[i].length > 12 ? items[i].slice(0, 11) + '…' : items[i];
+        wCtx.fillText(label, r - 12, 0);
+        wCtx.restore();
+      }
+      wCtx.restore();
+
+      // Center cap
+      wCtx.fillStyle = '#fff';
+      wCtx.strokeStyle = INK;
+      wCtx.lineWidth = 3;
+      wCtx.beginPath(); wCtx.arc(cx, cy, 18, 0, Math.PI * 2); wCtx.fill(); wCtx.stroke();
+
+      // Top pointer arrow
+      wCtx.fillStyle = '#e63946';
+      wCtx.beginPath();
+      wCtx.moveTo(cx - 12, 6); wCtx.lineTo(cx + 12, 6); wCtx.lineTo(cx, 32);
+      wCtx.closePath(); wCtx.fill(); wCtx.stroke();
+    }
+
+    document.getElementById('spinWheelBtn').addEventListener('click', () => {
+      if (wheelSpinning) return;
+      const names = parseRoster();
+      const items = names.length > 0 ? names.slice(0, 16) : ['Hoàng Anh', 'Bảo Ngọc', 'Trung Kiên', 'Quỳnh Chi', 'Duy Khánh', 'Thùy Dương'];
+      wheelSpinning = true;
+      audio.playClick();
+      let vel = 0.34 + Math.random() * 0.22;
+
+      function spinStep() {
+        wheelAngle += vel;
+        vel *= 0.982;
+        drawWheel();
+        if (vel > 0.003) {
+          requestAnimationFrame(spinStep);
+        } else {
+          wheelSpinning = false;
+          const slice = (Math.PI * 2) / items.length;
+          const pointerAngle = (Math.PI * 1.5 - wheelAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
+          const winner = items[Math.floor(pointerAngle / slice) % items.length];
+          document.getElementById('wheelResult').textContent = `🎉 Chúc mừng bạn được chọn: ${winner}!`;
+          audio.playWinChime();
+        }
+      }
+      requestAnimationFrame(spinStep);
+    });
+
+    // Mystery Eggs Mini-Game
+    const EGG_PRIZES = [
+      '🎤 Hát 1 câu vui nhộn!',
+      '⭐ +1 Điểm cộng tinh thần!',
+      '🛡️ Thẻ miễn trả bài 1 lần!',
+      '🐾 Cười thật tươi chào cả lớp!',
+      '🎯 Chọn 1 bạn khác lên thay!',
+      '🎁 Nhận tràng pháo tay từ cả lớp!'
+    ];
+
+    function buildEggs() {
+      const grid = document.getElementById('eggGrid');
+      const names = parseRoster();
+      const pool = [...EGG_PRIZES].sort(() => Math.random() - 0.5);
+      grid.innerHTML = '';
+      for (let i = 0; i < 6; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'egg-btn';
+        btn.textContent = '🥚';
+        btn.addEventListener('click', () => {
+          if (btn.classList.contains('cracked')) return;
+          btn.classList.add('cracked');
+          audio.playWinChime();
+          const randStudent = names.length ? names[Math.floor(Math.random() * names.length)] : 'Bạn may mắn';
+          const prize = i % 2 === 0 ? `🎯 ${randStudent}` : pool[i];
+          btn.textContent = prize;
+          document.getElementById('eggResult').textContent = `💥 Mở trứng số ${i + 1}: ${prize}`;
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    document.getElementById('resetEggsBtn').addEventListener('click', () => {
+      audio.playClick();
+      buildEggs();
+      document.getElementById('eggResult').textContent = 'Chọn 1 quả trứng bí ẩn mới!';
+    });
+
+    // Dice Mini-Game
+    const DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    document.getElementById('rollDiceBtn').addEventListener('click', () => {
+      audio.playClick();
+      const stage = document.getElementById('diceStage');
+      let ticks = 0;
+      const iv = setInterval(() => {
+        const r = Math.floor(Math.random() * 6);
+        stage.textContent = DICE_FACES[r];
+        stage.style.transform = `rotate(${(Math.random() - 0.5) * 35}deg) scale(1.12)`;
+        ticks++;
+        if (ticks >= 12) {
+          clearInterval(iv);
+          stage.style.transform = 'rotate(0deg) scale(1)';
+          const finalNum = Math.floor(Math.random() * 6) + 1;
+          stage.textContent = DICE_FACES[finalNum - 1];
+          const names = parseRoster();
+          const pick = names.length ? names[(finalNum - 1) % names.length] : null;
+          document.getElementById('diceResult').textContent = pick
+            ? `🎲 Ra số ${finalNum}! Gợi ý bạn số ${finalNum}: ${pick}`
+            : `🎲 Kết quả xúc xắc: ${finalNum} nút!`;
+          audio.playWinChime();
+        }
+      }, 65);
+    });
+
+    // Open Mini-Games Modal & Tabs
+    document.getElementById('openMiniBtn').addEventListener('click', () => {
+      audio.playClick();
+      drawWheel();
+      buildEggs();
+      document.getElementById('miniModal').classList.add('open');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.playClick();
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.minigame-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'wheelPane') drawWheel();
+      });
+    });
+
+    /* =========================================================================
+       13. START MAIN ANIMATION LOOP ON WINDOW LOAD
+    ========================================================================= */
+    let lastTime = 0;
+    function gameLoop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+
+      if (!game.paused) updateGame(dt);
+      renderGame();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      game.dog.x = cw * 0.2;
+      game.dog.y = ch * 0.86;
+      requestAnimationFrame(gameLoop);
+    };
+  })();
+  </script>
+</body>
+</html>
